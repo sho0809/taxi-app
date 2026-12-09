@@ -1770,7 +1770,15 @@ function updateGoPaxCancelWarning() {
   const box = document.getElementById('goPaxCancelWarning');
   const match = matchesCanceledCustomer(name, gender, age);
   if (match) {
-    box.textContent = `⚠️ キャンセルした人と一致します${match.place ? `（${match.place}）` : ''}`;
+    const dateLabel = match.date
+      ? (() => { const [, mm, dd] = match.date.split('-'); return `${parseInt(mm, 10)}/${parseInt(dd, 10)}`; })()
+      : '';
+    const details = [
+      dateLabel ? `登録日：${dateLabel}` : '',
+      match.time ? `時間：${match.time}` : '',
+      match.place ? `場所：${match.place}` : ''
+    ].filter(Boolean);
+    box.textContent = `⚠️ キャンセルした人と一致します${details.length ? '（' + details.join('・') + '）' : ''}`;
     box.style.display = 'block';
   } else {
     box.style.display = 'none';
