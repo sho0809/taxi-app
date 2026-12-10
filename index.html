@@ -1439,7 +1439,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-10e';
+const APP_VERSION = '2026-12-11b';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6016,13 +6016,21 @@ function updateHeader() {
   alignHourlyWithNashi();
 }
 
-// 営収額の文字数で左端の位置が変わるため、毎回「流し」チップの実際の位置を測って
-// 時給バッジの左マージンを調整する
+// 時給バッジの左端を、下段の「流し」チップの左端に合わせる。
+// 時給要素だけを視覚的に移動し、平均料金など他の要素のレイアウトは変更しない。
 function alignHourlyWithNashi() {
-  // レスポンシブな2列カード配置では位置をJSでずらさない。
-  // 以前の「流し」チップに左端を揃える処理がカード幅を超えて重なる原因だった。
   const hourlyWrap = document.getElementById('headerHourlyWrap');
-  if (hourlyWrap) hourlyWrap.style.marginLeft = '0px';
+  const nashiChip = document.getElementById('headerChipNashi');
+  if (!hourlyWrap || !nashiChip || hourlyWrap.style.display === 'none') return;
+
+  // 前回の移動量をいったん解除してから、現在の本来の位置を測定する。
+  hourlyWrap.style.transform = 'none';
+  requestAnimationFrame(() => {
+    const hourlyRect = hourlyWrap.getBoundingClientRect();
+    const nashiRect = nashiChip.getBoundingClientRect();
+    const offset = nashiRect.left - hourlyRect.left;
+    hourlyWrap.style.transform = `translateX(${offset}px)`;
+  });
 }
 
 updateTodaySummary();
