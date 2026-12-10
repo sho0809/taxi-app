@@ -1440,7 +1440,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11d';
+const APP_VERSION = '2026-12-11e';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6031,7 +6031,9 @@ function alignHourlyWithNashi() {
 
   requestAnimationFrame(() => {
     if (hourlyWrap && nashiChip && hourlyWrap.style.display !== 'none') {
-      const offset = nashiChip.getBoundingClientRect().left - hourlyWrap.getBoundingClientRect().left;
+      const hourlyValue = document.getElementById('headerHourly');
+      hourlyWrap.style.transform = 'none';
+      const offset = nashiChip.getBoundingClientRect().left - (hourlyValue || hourlyWrap).getBoundingClientRect().left;
       hourlyWrap.style.transform = `translateX(${offset}px)`;
     }
     // 平均料金は「配車」チップの左端に合わせる。
