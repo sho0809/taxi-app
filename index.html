@@ -538,7 +538,7 @@
     <div class="date" id="headerDate"></div>
     <div id="headerRankWrap" style="display:none;">
       <span class="header-hero-label">日別売上順位</span>
-      <div id="headerRank" class="header-rank-value">—位 / —日</div>
+      <div id="headerRank" class="header-rank-value">—位</div>
     </div>
     <button class="reload-btn" id="reloadBtn" onclick="triggerReload()">↻ 更新</button>
   </div>
@@ -1440,7 +1440,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11e';
+const APP_VERSION = '2026-12-11f';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -5996,7 +5996,7 @@ function updateHeader() {
   const rankWrap = document.getElementById('headerRankWrap');
   const rankEl = document.getElementById('headerRank');
   if (rankIndex >= 0) {
-    rankEl.textContent = `${rankIndex + 1}/${rankedDailySales.length}`;
+    rankEl.textContent = `${rankIndex + 1}位`;
     rankWrap.style.display = '';
   } else {
     rankWrap.style.display = 'none';
