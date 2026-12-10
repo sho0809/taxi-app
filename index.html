@@ -1448,7 +1448,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11l';
+const APP_VERSION = '2026-12-11m';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6047,11 +6047,16 @@ function alignHourlyWithNashi() {
       const offset = nashiChip.getBoundingClientRect().left - (hourlyValue || hourlyWrap).getBoundingClientRect().left;
       hourlyWrap.style.transform = `translateX(${offset}px)`;
     }
-    // 平均料金は「配車」チップの左端に合わせる。
-    if (avgWrap && haishaChip && avgWrap.style.display !== 'none') {
-      const avgValue = document.getElementById('headerAvg');
+    // 配車がない場合も、時給の右端から間隔を確保する。
+    if (avgWrap && avgWrap.style.display !== 'none') {
+      const avgValue = document.getElementById('headerAvg') || avgWrap;
+      const hourlyValue = document.getElementById('headerHourly');
       avgWrap.style.transform = 'none';
-      const offset = haishaChip.getBoundingClientRect().left - (avgValue || avgWrap).getBoundingClientRect().left;
+      const base = avgValue.getBoundingClientRect().left;
+      const minLeft = hourlyValue && hourlyWrap && hourlyWrap.style.display !== 'none'
+        ? hourlyValue.getBoundingClientRect().right + 5 : base;
+      const target = haishaChip ? haishaChip.getBoundingClientRect().left : minLeft;
+      const offset = Math.max(target, minLeft) - base;
       avgWrap.style.transform = `translateX(${offset}px)`;
     }
   });
