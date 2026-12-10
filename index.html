@@ -459,6 +459,80 @@
   .sched-item.fuel .sched-body { color:#1b5e20; }
   .sched-type-badge { display:inline-block; padding:2px 8px; border-radius:6px; font-weight:700; font-size:12px; margin-right:6px; }
 </style>
+
+<style id="header-responsive-fit">
+/* iPhoneヘッダー：横スクロールをなくし、すべての指標を画面幅内に配置 */
+.header { min-width:0; padding-left:14px; padding-right:14px; overflow:hidden; }
+.header-row, .header-hero-row, .header-badge-row, .header-chips { min-width:0; max-width:100%; }
+.header-hero-row {
+  display:grid;
+  grid-template-columns:minmax(0,1fr);
+  align-items:end;
+  gap:8px;
+}
+.header-hero-row > div:first-child { min-width:0; }
+.header h1 {
+  max-width:100%;
+  font-size:clamp(28px, 8.2vw, 35px);
+  overflow-wrap:anywhere;
+}
+.header-badge-row {
+  display:grid;
+  grid-template-columns:repeat(3,minmax(0,1fr));
+  align-items:end;
+  gap:6px;
+  width:100%;
+  overflow:visible;
+}
+.header-badge-row > div { min-width:0; }
+.header-hero-label {
+  font-size:clamp(9px, 2.7vw, 10.5px);
+  letter-spacing:0.2px;
+  white-space:normal;
+}
+.header-hourly-value, .header-avg-value, .header-rank-value {
+  display:flex;
+  align-items:center;
+  justify-content:center;
+  width:100%;
+  min-width:0;
+  padding:5px 3px;
+  font-size:clamp(11px, 4.1vw, 19px);
+  letter-spacing:-0.5px;
+  white-space:nowrap;
+}
+.header-chips {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  align-items:center;
+  gap:5px;
+  width:100%;
+  margin-right:0;
+  padding-right:0;
+  overflow:visible;
+}
+.header-chip {
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  min-width:0;
+  width:100%;
+  padding:6px 3px;
+  gap:4px;
+  font-size:clamp(10px, 3.1vw, 14px);
+  letter-spacing:-0.3px;
+  white-space:nowrap;
+}
+.header-type-dot { width:7px; height:7px; }
+@media (max-width:360px) {
+  .header { padding-left:10px; padding-right:10px; }
+  .header-badge-row { gap:4px; }
+  .header-hourly-value, .header-avg-value, .header-rank-value { font-size:11px; padding-left:1px; padding-right:1px; }
+  .header-chips { gap:3px; }
+  .header-chip { gap:3px; padding-left:1px; padding-right:1px; font-size:10px; }
+}
+</style>
+
 </head>
 <body>
 
