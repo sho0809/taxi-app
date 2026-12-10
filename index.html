@@ -672,6 +672,69 @@
 }
 </style>
 
+
+<style id="header-metrics-stacked-fix">
+/* 時給・平均料金・日別順位を縦一列に分離し、狭い画面でも絶対に重ならない配置にする */
+.header-hero-row,
+.header-badge-row {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:stretch !important;
+  justify-content:flex-start !important;
+  flex-wrap:nowrap !important;
+  gap:10px !important;
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  overflow:visible !important;
+}
+.header-hero-row > div:first-child,
+#headerHourlyWrap,
+#headerAvgWrap,
+#headerRankWrap {
+  position:static !important;
+  inset:auto !important;
+  float:none !important;
+  transform:none !important;
+  flex:0 0 auto !important;
+  display:block;
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  margin:0 !important;
+  box-sizing:border-box !important;
+}
+#headerHourlyWrap .header-hero-label,
+#headerAvgWrap .header-hero-label,
+#headerRankWrap .header-hero-label {
+  display:block !important;
+  margin:0 0 5px !important;
+  line-height:1.35 !important;
+  white-space:normal !important;
+}
+#headerHourly,
+#headerAvg,
+#headerRank {
+  position:static !important;
+  transform:none !important;
+  display:flex !important;
+  align-items:center !important;
+  justify-content:center !important;
+  float:none !important;
+  width:100% !important;
+  max-width:100% !important;
+  min-width:0 !important;
+  min-height:42px !important;
+  margin:0 !important;
+  padding:7px 10px !important;
+  box-sizing:border-box !important;
+  font-size:clamp(15px,4.5vw,19px) !important;
+  line-height:1.2 !important;
+  white-space:nowrap !important;
+  overflow:hidden !important;
+}
+</style>
+
 </head>
 <body>
 
@@ -1583,7 +1646,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-10a';
+const APP_VERSION = '2026-12-10b';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
