@@ -476,6 +476,8 @@
 /* 順位を更新ボタンの左に配置。時給・平均料金は元の横並びレイアウトに戻す */
 .header-row { display:flex !important; align-items:center !important; gap:8px !important; }
 #headerDate { transform:translateY(4px); min-width:0; }
+.header-sales-label-row { display:flex; align-items:center; gap:6px; margin-top:10px; }
+.header-sales-label-row > .header-hero-label { margin-top:0; white-space:nowrap; }
 #headerRankWrap {
   display:flex;
   flex-direction:row;
@@ -484,7 +486,7 @@
   align-items:center;
   justify-content:center;
   min-width:0;
-  margin-left:auto;
+  margin-left:0;
   margin-right:0;
   position:static !important;
 }
@@ -541,15 +543,16 @@
 <div class="header">
   <div class="header-row">
     <div class="date" id="headerDate"></div>
-    <div id="headerRankWrap" style="display:none;">
-      <span class="header-hero-label">日別売上順位</span>
-      <div id="headerRank" class="header-rank-value">—位</div>
-    </div>
     <button class="reload-btn" id="reloadBtn" onclick="triggerReload()">↻ 更新</button>
   </div>
   <div class="header-hero-row">
     <div>
-      <span class="header-hero-label">本日の営収額</span>
+      <div class="header-sales-label-row">
+        <span class="header-hero-label">本日の営収額</span>
+        <div id="headerRankWrap" style="display:none;">
+          <div id="headerRank" class="header-rank-value" aria-label="日別売上順位">—位</div>
+        </div>
+      </div>
       <h1 id="headerSales">¥0</h1>
     </div>
     <div class="header-badge-row">
@@ -1445,7 +1448,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11i';
+const APP_VERSION = '2026-12-11j';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
