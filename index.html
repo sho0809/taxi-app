@@ -460,278 +460,71 @@
   .sched-type-badge { display:inline-block; padding:2px 8px; border-radius:6px; font-weight:700; font-size:12px; margin-right:6px; }
 </style>
 
-<style id="header-responsive-fit">
-/* iPhoneヘッダー：横スクロールをなくし、すべての指標を画面幅内に配置 */
-.header { min-width:0; padding-left:14px; padding-right:14px; overflow:hidden; }
-.header-row, .header-hero-row, .header-badge-row, .header-chips { min-width:0; max-width:100%; }
-.header-hero-row {
-  display:grid;
-  grid-template-columns:minmax(0,1fr);
-  align-items:end;
-  gap:8px;
-}
-.header-hero-row > div:first-child { min-width:0; }
-.header h1 {
-  max-width:100%;
-  font-size:clamp(28px, 8.2vw, 35px);
-  overflow-wrap:anywhere;
-}
-.header-badge-row {
-  display:grid;
-  grid-template-columns:repeat(3,minmax(0,1fr));
-  align-items:end;
-  gap:6px;
-  width:100%;
-  overflow:visible;
-}
-.header-badge-row > div { min-width:0; }
-.header-hero-label {
-  font-size:clamp(9px, 2.7vw, 10.5px);
-  letter-spacing:0.2px;
-  white-space:normal;
-}
-.header-hourly-value, .header-avg-value, .header-rank-value {
-  display:flex;
-  align-items:center;
-  justify-content:center;
-  width:100%;
-  min-width:0;
-  padding:5px 3px;
-  font-size:clamp(11px, 4.1vw, 19px);
-  letter-spacing:-0.5px;
-  white-space:nowrap;
-}
-.header-chips {
-  display:grid;
-  grid-template-columns:repeat(4,minmax(0,1fr));
-  align-items:center;
-  gap:5px;
-  width:100%;
-  margin-right:0;
-  padding-right:0;
-  overflow:visible;
-}
-.header-chip {
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  min-width:0;
-  width:100%;
-  padding:6px 3px;
-  gap:4px;
-  font-size:clamp(10px, 3.1vw, 14px);
-  letter-spacing:-0.3px;
-  white-space:nowrap;
-}
-.header-type-dot { width:7px; height:7px; }
-@media (max-width:360px) {
-  .header { padding-left:10px; padding-right:10px; }
-  .header-badge-row { gap:4px; }
-  .header-hourly-value, .header-avg-value, .header-rank-value { font-size:11px; padding-left:1px; padding-right:1px; }
-  .header-chips { gap:3px; }
-  .header-chip { gap:3px; padding-left:1px; padding-right:1px; font-size:10px; }
-}
-</style>
 
 
-<style id="header-metrics-cleanup">
-/* 時給・平均料金・順位を独立カードにして、文字の重なりを防ぐ */
-.header-hero-row {
-  display:flex !important;
-  flex-direction:column;
-  align-items:stretch;
-  gap:10px;
-  min-width:0;
-}
-.header-hero-row > div:first-child { width:100%; min-width:0; }
-.header h1 {
-  font-size:clamp(30px, 8vw, 38px);
-  line-height:1.15;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:clip;
-}
-.header-badge-row {
-  display:grid !important;
-  grid-template-columns:repeat(2,minmax(0,1fr));
-  align-items:stretch;
-  gap:8px;
-  width:100%;
-  min-width:0;
-  overflow:visible !important;
-}
-#headerHourlyWrap, #headerAvgWrap, #headerRankWrap {
-  box-sizing:border-box;
-  min-width:0;
-  width:100%;
-  align-self:stretch;
-}
-#headerRankWrap { grid-column:1 / -1; }
-#headerHourlyWrap .header-hero-label,
-#headerAvgWrap .header-hero-label,
-#headerRankWrap .header-hero-label {
-  display:block;
-  margin:0 0 4px;
-  font-size:11px;
-  line-height:1.35;
-  white-space:normal;
-}
-#headerHourly, #headerAvg, #headerRank {
-  box-sizing:border-box;
-  display:flex;
-  justify-content:center;
-  align-items:center;
-  width:100%;
-  min-width:0;
-  min-height:42px;
-  padding:7px 6px;
-  font-size:clamp(15px, 4.2vw, 19px);
-  line-height:1.2;
-  letter-spacing:-0.3px;
-  white-space:nowrap;
-  overflow:hidden;
-  text-overflow:clip;
-}
-@media (max-width:360px) {
-  .header-badge-row { gap:6px; }
-  #headerHourly, #headerAvg, #headerRank {
-    min-height:39px;
-    padding:6px 3px;
-    font-size:14px;
-  }
-}
-</style>
 
 
-<style id="header-metrics-final-fix">
-/* ヘッダー内の数値カードは営収額の下に独立して配置する */
-.header { overflow-x:hidden; }
-.header-hero-row {
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:stretch !important;
-  gap:12px !important;
-  width:100% !important;
-  min-width:0 !important;
-}
-.header-hero-row > div:first-child {
-  width:100% !important;
-  min-width:0 !important;
-}
-.header-badge-row {
-  display:grid !important;
-  grid-template-columns:repeat(2,minmax(0,1fr)) !important;
-  gap:8px !important;
-  width:100% !important;
-  max-width:100% !important;
-  min-width:0 !important;
-  overflow:visible !important;
-  margin:0 !important;
-  padding:0 !important;
-}
-#headerHourlyWrap, #headerAvgWrap, #headerRankWrap {
-  display:block;
-  width:100% !important;
-  min-width:0 !important;
-  max-width:100% !important;
-  margin-left:0 !important;
-  box-sizing:border-box !important;
-}
-#headerRankWrap { grid-column:1 / -1 !important; }
-#headerHourlyWrap .header-hero-label,
-#headerAvgWrap .header-hero-label,
-#headerRankWrap .header-hero-label {
-  display:block !important;
-  margin:0 0 5px !important;
-  font-size:11px !important;
-  line-height:1.35 !important;
-  white-space:normal !important;
-}
-#headerHourly, #headerAvg, #headerRank {
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  width:100% !important;
-  min-width:0 !important;
-  min-height:44px !important;
-  padding:7px 4px !important;
-  box-sizing:border-box !important;
-  font-size:clamp(14px,4vw,18px) !important;
-  line-height:1.2 !important;
-  letter-spacing:-0.35px !important;
-  white-space:nowrap !important;
-  overflow:hidden !important;
-}
-@media (max-width:380px) {
-  .header-badge-row { gap:6px !important; }
-  #headerHourly, #headerAvg, #headerRank {
-    min-height:40px !important;
-    font-size:13px !important;
-    padding:6px 2px !important;
-  }
-}
-</style>
 
 
-<style id="header-metrics-stacked-fix">
-/* 時給・平均料金・日別順位を縦一列に分離し、狭い画面でも絶対に重ならない配置にする */
-.header-hero-row,
-.header-badge-row {
-  display:flex !important;
-  flex-direction:column !important;
-  align-items:stretch !important;
-  justify-content:flex-start !important;
-  flex-wrap:nowrap !important;
-  gap:10px !important;
-  width:100% !important;
-  max-width:100% !important;
-  min-width:0 !important;
-  overflow:visible !important;
-}
-.header-hero-row > div:first-child,
-#headerHourlyWrap,
-#headerAvgWrap,
+
+
+
+
+
+
+<style id="header-rank-top-layout">
+/* 順位を更新ボタンの左に配置。時給・平均料金は元の横並びレイアウトに戻す */
+.header-row { display:flex !important; align-items:center !important; gap:8px !important; }
 #headerRankWrap {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:center;
+  min-width:0;
+  margin-left:auto;
+  margin-right:0;
   position:static !important;
-  inset:auto !important;
-  float:none !important;
-  transform:none !important;
-  flex:0 0 auto !important;
-  display:block;
-  width:100% !important;
-  max-width:100% !important;
-  min-width:0 !important;
-  margin:0 !important;
-  box-sizing:border-box !important;
 }
-#headerHourlyWrap .header-hero-label,
-#headerAvgWrap .header-hero-label,
 #headerRankWrap .header-hero-label {
-  display:block !important;
-  margin:0 0 5px !important;
-  line-height:1.35 !important;
-  white-space:normal !important;
-}
-#headerHourly,
-#headerAvg,
-#headerRank {
-  position:static !important;
-  transform:none !important;
-  display:flex !important;
-  align-items:center !important;
-  justify-content:center !important;
-  float:none !important;
-  width:100% !important;
-  max-width:100% !important;
-  min-width:0 !important;
-  min-height:42px !important;
-  margin:0 !important;
-  padding:7px 10px !important;
-  box-sizing:border-box !important;
-  font-size:clamp(15px,4.5vw,19px) !important;
-  line-height:1.2 !important;
+  margin:0 0 2px !important;
+  font-size:9px !important;
   white-space:nowrap !important;
-  overflow:hidden !important;
+}
+#headerRank {
+  font-size:13px !important;
+  line-height:1.15 !important;
+  padding:3px 6px !important;
+  margin:0 !important;
+  white-space:nowrap !important;
+}
+#reloadBtn { flex:0 0 auto !important; }
+.header-hero-row {
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:flex-end !important;
+  justify-content:flex-start !important;
+  flex-wrap:wrap !important;
+  gap:14px !important;
+}
+.header-badge-row {
+  display:flex !important;
+  flex-direction:row !important;
+  align-items:flex-end !important;
+  flex-wrap:nowrap !important;
+  gap:8px !important;
+  overflow-x:auto !important;
+}
+#headerHourlyWrap, #headerAvgWrap {
+  display:block;
+  width:auto !important;
+  min-width:0 !important;
+  margin:0 !important;
+}
+#headerHourly, #headerAvg {
+  display:inline-block !important;
+  width:auto !important;
+  min-width:0 !important;
+  white-space:nowrap !important;
 }
 </style>
 
@@ -742,6 +535,10 @@
 <div class="header">
   <div class="header-row">
     <div class="date" id="headerDate"></div>
+    <div id="headerRankWrap" style="display:none;">
+      <span class="header-hero-label">日別売上順位</span>
+      <div id="headerRank" class="header-rank-value">—位 / —日</div>
+    </div>
     <button class="reload-btn" id="reloadBtn" onclick="triggerReload()">↻ 更新</button>
   </div>
   <div class="header-hero-row">
@@ -757,10 +554,6 @@
       <div id="headerAvgWrap" style="display:none;">
         <span class="header-hero-label">平均料金</span>
         <div id="headerAvg" class="header-avg-value">¥0</div>
-      </div>
-      <div id="headerRankWrap" style="display:none;">
-        <span class="header-hero-label">日別売上順位</span>
-        <div id="headerRank" class="header-rank-value">—位 / —日</div>
       </div>
     </div>
   </div>
@@ -1646,7 +1439,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-10b';
+const APP_VERSION = '2026-12-10c';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
