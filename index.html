@@ -475,9 +475,12 @@
 <style id="header-rank-top-layout">
 /* 順位を更新ボタンの左に配置。時給・平均料金は元の横並びレイアウトに戻す */
 .header-row { display:flex !important; align-items:center !important; gap:8px !important; }
+#headerDate { transform:translateY(4px); min-width:0; }
 #headerRankWrap {
   display:flex;
-  flex-direction:column;
+  flex-direction:row;
+  gap:4px;
+  flex-shrink:0;
   align-items:center;
   justify-content:center;
   min-width:0;
@@ -486,7 +489,7 @@
   position:static !important;
 }
 #headerRankWrap .header-hero-label {
-  margin:0 0 2px !important;
+  margin:0 !important;
   font-size:10px !important;
   color:#fff !important;
   opacity:1 !important;
@@ -1442,7 +1445,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11g';
+const APP_VERSION = '2026-12-11h';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
