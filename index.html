@@ -315,6 +315,8 @@
      場所入力などのモーダル（z-index:300〜）より下に置くことで、休憩開始直後に開く
      場所選択モーダルはこの上に正しく表示される */
   .break-fullscreen { position: fixed; inset: 0; z-index: 250; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(165deg, #ffb94d, #f5a623); cursor: pointer; animation: breakFullscreenIn 0.25s ease; }
+  body.break-active > .header { z-index:251; }
+  .break-fullscreen { padding-top:var(--header-actual, 0px); box-sizing:border-box; }
   .break-fullscreen-text { font-size: 44px; font-weight: 800; color: white; letter-spacing: 1px; }
   .break-fullscreen-time { font-size: 17px; font-weight: 700; color: rgba(255,255,255,0.95); background: rgba(255,255,255,0.18); border-radius: 999px; padding: 6px 16px; }
   .break-fullscreen-hint { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.85); }
@@ -543,7 +545,6 @@
 <div class="header">
   <div class="header-row">
     <div class="date" id="headerDate"></div>
-    <button class="reload-btn" id="reloadBtn" onclick="triggerReload()">↻ 更新</button>
   </div>
   <div class="header-hero-row">
     <div>
@@ -1447,7 +1448,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11k';
+const APP_VERSION = '2026-12-11l';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -1615,8 +1616,10 @@ function pad(n) { return String(n).padStart(2,'0'); }
 // 単なるリロードだとブラウザのキャッシュが使われ、古い画面のままになることがあるため。
 function triggerReload() {
   const btn = document.getElementById('reloadBtn');
-  btn.classList.add('loading');
-  btn.innerHTML = '<span>↻</span> 更新中...';
+  if (btn) {
+    btn.classList.add('loading');
+    btn.innerHTML = '<span>↻</span> 更新中...';
+  }
   const clearCaches = ('caches' in window)
     ? caches.keys().then(keys => Promise.all(keys.map(k => caches.delete(k)))).catch(() => {})
     : Promise.resolve();
@@ -4411,6 +4414,7 @@ function renderSchedTabs() {
     if (kind === 'break') {
       document.getElementById('schedBreakCard').classList.toggle('ongoing-break', ongoing);
       document.getElementById('breakFullscreen').style.display = ongoing ? 'flex' : 'none';
+      document.body.classList.toggle('break-active', ongoing);
       const ongoingBreak = list.find(item => !item.end);
       updateBreakFullscreenTime(ongoingBreak ? ongoingBreak.start : null);
     }
@@ -6091,11 +6095,13 @@ async function checkForAppUpdate() {
 function applyAppUpdate() {
   const url = new URL(location.href);
   url.searchParams.set('v', pendingUpdateVersion || Date.now().toString());
+  document.getElementById('updateAvailableFullscreen').style.display = 'none';
   location.replace(url.toString());
 }
 // 起動直後に確認し、以後は長時間開きっぱなしでも気づけるよう一定間隔でも確認する
 checkForAppUpdate();
 setInterval(checkForAppUpdate, 5 * 60000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) checkForAppUpdate(); });
 
 // ヘッダーの高さは端末やセーフエリアで変わるため、実測値をCSS変数に入れる。
 // 運行記録のフォームを画面の高さぴったりに広げるのに使う
