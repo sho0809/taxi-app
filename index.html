@@ -512,7 +512,7 @@
   align-items:flex-end !important;
   flex-wrap:nowrap !important;
   gap:8px !important;
-  overflow-x:auto !important;
+  overflow:visible !important;
 }
 #headerHourlyWrap, #headerAvgWrap {
   display:block;
@@ -1440,7 +1440,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11c';
+const APP_VERSION = '2026-12-11d';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
