@@ -473,31 +473,9 @@
 
 
 <style id="header-rank-top-layout">
-/* 順位を更新ボタンの左に配置。時給・平均料金は元の横並びレイアウトに戻す */
+/* 時給を流しチップの真上に、日別売上順位を平均料金の右隣に配置 */
 .header-row { display:flex !important; align-items:center !important; gap:8px !important; }
-#headerRankWrap {
-  display:flex;
-  flex-direction:column;
-  align-items:center;
-  justify-content:center;
-  min-width:0;
-  margin-left:auto;
-  margin-right:0;
-  position:static !important;
-}
-#headerRankWrap .header-hero-label {
-  margin:0 0 2px !important;
-  font-size:9px !important;
-  white-space:nowrap !important;
-}
-#headerRank {
-  font-size:13px !important;
-  line-height:1.15 !important;
-  padding:3px 6px !important;
-  margin:0 !important;
-  white-space:nowrap !important;
-}
-#reloadBtn { flex:0 0 auto !important; }
+#reloadBtn { flex:0 0 auto !important; margin-left:auto !important; }
 .header-hero-row {
   display:flex !important;
   flex-direction:row !important;
@@ -514,17 +492,62 @@
   gap:8px !important;
   overflow-x:auto !important;
 }
+#headerRankWrap {
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  justify-content:flex-end;
+  min-width:0;
+  margin:0 !important;
+  position:static !important;
+}
+#headerRankWrap .header-hero-label {
+  margin:0 0 2px !important;
+  font-size:9px !important;
+  white-space:nowrap !important;
+}
+#headerRank {
+  font-size:13px !important;
+  line-height:1.15 !important;
+  padding:3px 6px !important;
+  margin:0 !important;
+  white-space:nowrap !important;
+}
 #headerHourlyWrap, #headerAvgWrap {
   display:block;
   width:auto !important;
   min-width:0 !important;
   margin:0 !important;
 }
+#headerHourlyWrap {
+  display:flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  gap:0 !important;
+}
+#headerHourlyWrap .header-hero-label {
+  margin:0 0 2px !important;
+  font-size:9px !important;
+  white-space:nowrap !important;
+}
 #headerHourly, #headerAvg {
   display:inline-block !important;
   width:auto !important;
   min-width:0 !important;
   white-space:nowrap !important;
+}
+.header-nashi-stack {
+  display:inline-flex !important;
+  flex-direction:column !important;
+  align-items:center !important;
+  justify-content:flex-end !important;
+  gap:2px !important;
+  flex-shrink:0 !important;
+}
+.header-nashi-stack #headerHourlyWrap .header-hourly-value {
+  margin:0 !important;
+  font-size:14px !important;
+  padding:3px 8px !important;
 }
 </style>
 
@@ -535,10 +558,6 @@
 <div class="header">
   <div class="header-row">
     <div class="date" id="headerDate"></div>
-    <div id="headerRankWrap" style="display:none;">
-      <span class="header-hero-label">日別売上順位</span>
-      <div id="headerRank" class="header-rank-value">—位 / —日</div>
-    </div>
     <button class="reload-btn" id="reloadBtn" onclick="triggerReload()">↻ 更新</button>
   </div>
   <div class="header-hero-row">
@@ -547,13 +566,13 @@
       <h1 id="headerSales">¥0</h1>
     </div>
     <div class="header-badge-row">
-      <div id="headerHourlyWrap" style="display:none;">
-        <span class="header-hero-label">時給</span>
-        <div id="headerHourly" class="header-hourly-value">¥0</div>
-      </div>
       <div id="headerAvgWrap" style="display:none;">
         <span class="header-hero-label">平均料金</span>
         <div id="headerAvg" class="header-avg-value">¥0</div>
+      </div>
+      <div id="headerRankWrap" style="display:none;">
+        <span class="header-hero-label">日別売上順位</span>
+        <div id="headerRank" class="header-rank-value">—位 / —日</div>
       </div>
     </div>
   </div>
@@ -1439,7 +1458,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-10c';
+const APP_VERSION = '2026-12-10d';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6009,10 +6028,14 @@ function updateHeader() {
   const typeColors = { '配車': '#ff6b00', 'GO': '#1a73e8', '流し': '#00a152' };
   document.getElementById('headerTypeBadges').innerHTML = ['GO','流し','配車']
     .filter(tp => tp !== '配車' || types[tp] > 0)
-    .map(tp => `<span class="header-chip"${tp === '流し' ? ' id="headerChipNashi"' : ''}><span class="header-type-dot" style="background:${typeColors[tp]};"></span>${tp} ${types[tp] || 0}</span>`)
+    .map(tp => tp === '流し'
+      ? `<span class="header-nashi-stack"><span class="header-chip" id="headerChipNashi"><span class="header-type-dot" style="background:${typeColors[tp]};"></span>${tp} ${types[tp] || 0}</span></span>`
+      : `<span class="header-chip"><span class="header-type-dot" style="background:${typeColors[tp]};"></span>${tp} ${types[tp] || 0}</span>`)
     .join('');
 
-  // 時給バッジの左端を、下の行にある「流し」チップの左端に揃える
+  // 時給を「流し」チップの真上に配置する
+  const nashiStack = document.querySelector('.header-nashi-stack');
+  if (nashiStack && hourlyWrap) nashiStack.prepend(hourlyWrap);
   alignHourlyWithNashi();
 }
 
