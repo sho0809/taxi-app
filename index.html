@@ -533,6 +533,75 @@
 }
 </style>
 
+
+<style id="header-metrics-cleanup">
+/* 時給・平均料金・順位を独立カードにして、文字の重なりを防ぐ */
+.header-hero-row {
+  display:flex !important;
+  flex-direction:column;
+  align-items:stretch;
+  gap:10px;
+  min-width:0;
+}
+.header-hero-row > div:first-child { width:100%; min-width:0; }
+.header h1 {
+  font-size:clamp(30px, 8vw, 38px);
+  line-height:1.15;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:clip;
+}
+.header-badge-row {
+  display:grid !important;
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  align-items:stretch;
+  gap:8px;
+  width:100%;
+  min-width:0;
+  overflow:visible !important;
+}
+#headerHourlyWrap, #headerAvgWrap, #headerRankWrap {
+  box-sizing:border-box;
+  min-width:0;
+  width:100%;
+  align-self:stretch;
+}
+#headerRankWrap { grid-column:1 / -1; }
+#headerHourlyWrap .header-hero-label,
+#headerAvgWrap .header-hero-label,
+#headerRankWrap .header-hero-label {
+  display:block;
+  margin:0 0 4px;
+  font-size:11px;
+  line-height:1.35;
+  white-space:normal;
+}
+#headerHourly, #headerAvg, #headerRank {
+  box-sizing:border-box;
+  display:flex;
+  justify-content:center;
+  align-items:center;
+  width:100%;
+  min-width:0;
+  min-height:42px;
+  padding:7px 6px;
+  font-size:clamp(15px, 4.2vw, 19px);
+  line-height:1.2;
+  letter-spacing:-0.3px;
+  white-space:nowrap;
+  overflow:hidden;
+  text-overflow:clip;
+}
+@media (max-width:360px) {
+  .header-badge-row { gap:6px; }
+  #headerHourly, #headerAvg, #headerRank {
+    min-height:39px;
+    padding:6px 3px;
+    font-size:14px;
+  }
+}
+</style>
+
 </head>
 <body>
 
