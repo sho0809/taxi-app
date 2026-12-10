@@ -473,7 +473,7 @@
 
 
 <style id="header-rank-top-layout">
-/* 順位を更新ボタンの左に配置。時給・平均料金は元の横並びレイアウトに戻す */
+/* 時給・平均料金・日別順位を横並びに配置 */
 .header-row { display:flex !important; align-items:center !important; gap:8px !important; }
 #headerRankWrap {
   display:flex;
@@ -481,7 +481,7 @@
   align-items:center;
   justify-content:center;
   min-width:0;
-  margin-left:auto;
+  margin-left:0;
   margin-right:0;
   position:static !important;
 }
@@ -535,10 +535,6 @@
 <div class="header">
   <div class="header-row">
     <div class="date" id="headerDate"></div>
-    <div id="headerRankWrap" style="display:none;">
-      <span class="header-hero-label">日別売上順位</span>
-      <div id="headerRank" class="header-rank-value">—位 / —日</div>
-    </div>
     <button class="reload-btn" id="reloadBtn" onclick="triggerReload()">↻ 更新</button>
   </div>
   <div class="header-hero-row">
@@ -554,6 +550,10 @@
       <div id="headerAvgWrap" style="display:none;">
         <span class="header-hero-label">平均料金</span>
         <div id="headerAvg" class="header-avg-value">¥0</div>
+      </div>
+      <div id="headerRankWrap" class="header-rank-inline" style="display:none;">
+        <span class="header-hero-label">日別売上順位</span>
+        <div id="headerRank" class="header-rank-value">—位</div>
       </div>
     </div>
   </div>
@@ -1439,7 +1439,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-10e';
+const APP_VERSION = '2026-12-11a';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -5995,7 +5995,7 @@ function updateHeader() {
   const rankWrap = document.getElementById('headerRankWrap');
   const rankEl = document.getElementById('headerRank');
   if (rankIndex >= 0) {
-    rankEl.textContent = `${rankIndex + 1}/${rankedDailySales.length}`;
+    rankEl.textContent = `${rankIndex + 1}位`;
     rankWrap.style.display = '';
   } else {
     rankWrap.style.display = 'none';
@@ -6013,16 +6013,19 @@ function updateHeader() {
     .join('');
 
   // 時給バッジの左端を、下の行にある「流し」チップの左端に揃える
-  alignHourlyWithNashi();
+  requestAnimationFrame(alignHourlyWithNashi);
 }
 
 // 営収額の文字数で左端の位置が変わるため、毎回「流し」チップの実際の位置を測って
 // 時給バッジの左マージンを調整する
 function alignHourlyWithNashi() {
-  // レスポンシブな2列カード配置では位置をJSでずらさない。
-  // 以前の「流し」チップに左端を揃える処理がカード幅を超えて重なる原因だった。
   const hourlyWrap = document.getElementById('headerHourlyWrap');
-  if (hourlyWrap) hourlyWrap.style.marginLeft = '0px';
+  const badgeRow = hourlyWrap?.parentElement;
+  const nashiChip = document.getElementById('headerChipNashi');
+  if (!hourlyWrap || !badgeRow || !nashiChip || hourlyWrap.style.display === 'none') return;
+  // チップと時給の実際の表示位置から差分を取り、時給だけを横方向に揃える。
+  const delta = nashiChip.getBoundingClientRect().left - badgeRow.getBoundingClientRect().left;
+  hourlyWrap.style.transform = `translateX(${Math.round(delta)}px)`;
 }
 
 updateTodaySummary();
@@ -6079,7 +6082,7 @@ function syncHeaderHeightVar() {
 }
 syncHeaderHeightVar();
 window.addEventListener('resize', syncHeaderHeightVar);
-window.addEventListener('resize', alignHourlyWithNashi);
+window.addEventListener('resize', () => requestAnimationFrame(alignHourlyWithNashi));
 // 起動時は運行記録が開いているので、下の余白の詰め方も合わせておく
 document.querySelector('.content').classList.toggle(
   'record-page', !!document.querySelector('#page-record.active'));
