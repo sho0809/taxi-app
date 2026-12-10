@@ -100,6 +100,8 @@
   .header-hourly-value.wage-high { background: linear-gradient(155deg, #3dbb63, #268a44); }
   /* 平均料金は時給と同じ大きさだが、良し悪しの色分けがないので控えめな半透明の地にする */
   .header-avg-value { display: inline-block; color: white; font-size: 19px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.2; padding: 4px 11px; border-radius: 12px; margin-bottom: 3px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22); white-space: nowrap; }
+  /* 日別売上ランキングの全期間順位 */
+  .header-rank-value { display: inline-block; color: white; font-size: 19px; font-weight: 800; letter-spacing: -0.3px; line-height: 1.2; padding: 4px 11px; border-radius: 12px; margin-bottom: 3px; background: rgba(255,255,255,0.16); border: 1px solid rgba(255,255,255,0.22); white-space: nowrap; }
   /* 件数・GO/流し/配車は、同じ小さめのピル型チップで統一する。
      折り返すと配車が2段目に落ちてしまうため、常に横1列に収まるようにし、
      画面が狭くて入り切らない場合だけ横スクロールさせる（スクロールバーは隠す） */
@@ -479,6 +481,10 @@
       <div id="headerAvgWrap" style="display:none;">
         <span class="header-hero-label">平均料金</span>
         <div id="headerAvg" class="header-avg-value">¥0</div>
+      </div>
+      <div id="headerRankWrap" style="display:none;">
+        <span class="header-hero-label">日別売上順位</span>
+        <div id="headerRank" class="header-rank-value">—位 / —日</div>
       </div>
     </div>
   </div>
@@ -5906,6 +5912,24 @@ function updateHeader() {
     avgWrap.style.display = '';
   } else {
     avgWrap.style.display = 'none';
+  }
+
+  // 統計＞日別＞売上ランキングと同じ全期間の順位をヘッダーにも表示する。
+  // 日付ごとの営収合計を集計し、ランキングと同じ売上順で順位を求める。
+  const dailySales = {};
+  getTrips().forEach(t => {
+    if (!dailySales[t.date]) dailySales[t.date] = 0;
+    dailySales[t.date] += (t.fare || 0);
+  });
+  const rankedDailySales = Object.entries(dailySales).sort((a,b) => b[1] - a[1]);
+  const rankIndex = rankedDailySales.findIndex(([rankDate]) => rankDate === date);
+  const rankWrap = document.getElementById('headerRankWrap');
+  const rankEl = document.getElementById('headerRank');
+  if (rankIndex >= 0) {
+    rankEl.textContent = `${rankIndex + 1}位 / ${rankedDailySales.length}日`;
+    rankWrap.style.display = '';
+  } else {
+    rankWrap.style.display = 'none';
   }
 
   // GO・流し・配車の件数。色はこれまでと同じ（GO=青／流し=緑／配車=オレンジ）だが、
