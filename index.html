@@ -501,6 +501,7 @@
   opacity:0.62 !important;
   white-space:nowrap !important;
 }
+#headerRank .rank-unit { font-size:0.75em; }
 #headerRank {
   font-size:19px !important;
   line-height:1.2 !important;
@@ -565,7 +566,7 @@
       </div>
       <div id="headerRankWrap" style="display:none;">
         <span class="header-hero-label">日別売上順位</span>
-        <div id="headerRank" class="header-rank-value" aria-label="日別売上順位">—位</div>
+        <div id="headerRank" class="header-rank-value" aria-label="日別売上順位">—<span class="rank-unit">位</span></div>
       </div>
     </div>
   </div>
@@ -1451,7 +1452,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11r';
+const APP_VERSION = '2026-12-11s';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6010,7 +6011,7 @@ function updateHeader() {
   const rankWrap = document.getElementById('headerRankWrap');
   const rankEl = document.getElementById('headerRank');
   if (rankIndex >= 0) {
-    rankEl.textContent = `${rankIndex + 1}位`;
+    rankEl.innerHTML = `${rankIndex + 1}<span class="rank-unit">位</span>`;
     rankWrap.style.display = '';
   } else {
     rankWrap.style.display = 'none';
