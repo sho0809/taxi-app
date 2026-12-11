@@ -490,7 +490,9 @@
   min-width:0;
   margin-left:0;
   margin-right:0;
-  position:static !important;
+  position:absolute !important;
+  right:0;
+  bottom:3px;
 }
 #headerRankWrap .header-hero-label {
   margin:0 !important;
@@ -500,9 +502,9 @@
   white-space:nowrap !important;
 }
 #headerRank {
-  font-size:16px !important;
+  font-size:12px !important;
   line-height:1.15 !important;
-  padding:3px 6px !important;
+  padding:3px 3px !important;
   margin:0 !important;
   white-space:nowrap !important;
 }
@@ -516,6 +518,7 @@
   gap:14px !important;
 }
 .header-badge-row {
+  position:relative;
   display:flex !important;
   flex-direction:row !important;
   align-items:flex-end !important;
@@ -548,11 +551,7 @@
   </div>
   <div class="header-hero-row">
     <div>
-      <div class="header-sales-label-row">
-        <div id="headerRankWrap" style="display:none;">
-          <div id="headerRank" class="header-rank-value" aria-label="日別売上順位">—位</div>
-        </div>
-      </div>
+      <span class="header-hero-label">本日の営収額</span>
       <h1 id="headerSales">¥0</h1>
     </div>
     <div class="header-badge-row">
@@ -563,6 +562,9 @@
       <div id="headerAvgWrap" style="display:none;">
         <span class="header-hero-label">平均料金</span>
         <div id="headerAvg" class="header-avg-value">¥0</div>
+      </div>
+      <div id="headerRankWrap" style="display:none;">
+        <div id="headerRank" class="header-rank-value" aria-label="日別売上順位">—位</div>
       </div>
     </div>
   </div>
@@ -1448,7 +1450,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11m';
+const APP_VERSION = '2026-12-11n';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6058,6 +6060,22 @@ function alignHourlyWithNashi() {
       const target = haishaChip ? haishaChip.getBoundingClientRect().left : minLeft;
       const offset = Math.max(target, minLeft) - base;
       avgWrap.style.transform = `translateX(${offset}px)`;
+      const rankWrap = document.getElementById('headerRankWrap');
+      if (rankWrap && rankWrap.style.display !== 'none') {
+        const row = avgWrap.parentElement;
+        const header = row.closest('.header');
+        const right = header.getBoundingClientRect().right - 6;
+        const rankWidth = rankWrap.getBoundingClientRect().width;
+        const maxAvgRight = right - rankWidth - 4;
+        avgValue.style.setProperty('font-size', '19px');
+        avgValue.style.setProperty('padding-inline', '11px');
+        if (avgValue.getBoundingClientRect().right > maxAvgRight) {
+          avgValue.style.setProperty('padding-inline', '4px');
+          for (let size = 18; size >= 12 && avgValue.getBoundingClientRect().right > maxAvgRight; size--) avgValue.style.setProperty('font-size', size + 'px');
+        }
+        rankWrap.style.left = (avgValue.getBoundingClientRect().right + 4 - row.getBoundingClientRect().left) + 'px';
+        rankWrap.style.right = 'auto';
+      }
     }
   });
 }
