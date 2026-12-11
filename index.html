@@ -502,7 +502,7 @@
   white-space:nowrap !important;
 }
 #headerRank {
-  font-size:12px !important;
+  font-size:19px !important;
   line-height:1.15 !important;
   padding:3px 3px !important;
   margin:0 !important;
@@ -1450,7 +1450,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11n';
+const APP_VERSION = '2026-12-11o';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6065,13 +6065,20 @@ function alignHourlyWithNashi() {
         const row = avgWrap.parentElement;
         const header = row.closest('.header');
         const right = header.getBoundingClientRect().right - 6;
-        const rankWidth = rankWrap.getBoundingClientRect().width;
-        const maxAvgRight = right - rankWidth - 4;
-        avgValue.style.setProperty('font-size', '19px');
+        const rankValue = document.getElementById('headerRank');
         avgValue.style.setProperty('padding-inline', '11px');
-        if (avgValue.getBoundingClientRect().right > maxAvgRight) {
+        const setSize = size => {
+          avgValue.style.setProperty('font-size', size + 'px');
+          rankValue.style.setProperty('font-size', size + 'px', 'important');
+        };
+        const fits = () => avgValue.getBoundingClientRect().right + 4 + rankWrap.getBoundingClientRect().width <= right;
+        setSize(19);
+        if (!fits()) {
           avgValue.style.setProperty('padding-inline', '4px');
-          for (let size = 18; size >= 12 && avgValue.getBoundingClientRect().right > maxAvgRight; size--) avgValue.style.setProperty('font-size', size + 'px');
+          for (let size = 19; size >= 12; size--) {
+            setSize(size);
+            if (fits()) break;
+          }
         }
         rankWrap.style.left = (avgValue.getBoundingClientRect().right + 4 - row.getBoundingClientRect().left) + 'px';
         rankWrap.style.right = 'auto';
