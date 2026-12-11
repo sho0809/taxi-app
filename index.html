@@ -482,30 +482,30 @@
 .header-sales-label-row > .header-hero-label { margin-top:0; white-space:nowrap; }
 #headerRankWrap {
   display:flex;
-  flex-direction:row;
-  gap:4px;
+  flex-direction:column;
+  gap:0;
   flex-shrink:0;
-  align-items:center;
+  align-items:flex-start;
   justify-content:center;
   min-width:0;
   margin-left:0;
   margin-right:0;
   position:absolute !important;
   right:0;
-  bottom:3px;
+  bottom:0;
 }
 #headerRankWrap .header-hero-label {
   margin:0 !important;
-  font-size:10px !important;
+  font-size:10.5px !important;
   color:#fff !important;
-  opacity:1 !important;
+  opacity:0.62 !important;
   white-space:nowrap !important;
 }
 #headerRank {
   font-size:19px !important;
-  line-height:1.15 !important;
-  padding:3px 3px !important;
-  margin:0 !important;
+  line-height:1.2 !important;
+  padding:4px 11px;
+  margin:0 0 3px !important;
   white-space:nowrap !important;
 }
 #reloadBtn { flex:0 0 auto !important; }
@@ -564,6 +564,7 @@
         <div id="headerAvg" class="header-avg-value">¥0</div>
       </div>
       <div id="headerRankWrap" style="display:none;">
+        <span class="header-hero-label">日別売上順位</span>
         <div id="headerRank" class="header-rank-value" aria-label="日別売上順位">—位</div>
       </div>
     </div>
@@ -1450,7 +1451,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11o';
+const APP_VERSION = '2026-12-11p';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6067,6 +6068,7 @@ function alignHourlyWithNashi() {
         const right = header.getBoundingClientRect().right - 6;
         const rankValue = document.getElementById('headerRank');
         avgValue.style.setProperty('padding-inline', '11px');
+        rankValue.style.setProperty('padding-inline', '11px');
         const setSize = size => {
           avgValue.style.setProperty('font-size', size + 'px');
           rankValue.style.setProperty('font-size', size + 'px', 'important');
@@ -6075,6 +6077,7 @@ function alignHourlyWithNashi() {
         setSize(19);
         if (!fits()) {
           avgValue.style.setProperty('padding-inline', '4px');
+          rankValue.style.setProperty('padding-inline', '4px');
           for (let size = 19; size >= 12; size--) {
             setSize(size);
             if (fits()) break;
