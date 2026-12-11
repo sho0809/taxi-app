@@ -1451,7 +1451,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11q';
+const APP_VERSION = '2026-12-11r';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6067,28 +6067,21 @@ function alignHourlyWithNashi() {
         const header = row.closest('.header');
         const right = Math.min(header.getBoundingClientRect().right, document.documentElement.clientWidth) - 2;
         const rankValue = document.getElementById('headerRank');
+        // 時給の桁数が増えても、平均料金のサイズは維持し順位枠の横幅だけを調整する。
         avgValue.style.setProperty('padding-inline', '11px');
-        rankValue.style.setProperty('padding-inline', '11px');
-        rankValue.style.minWidth = '0';
-        const setSize = size => {
-          avgValue.style.setProperty('font-size', size + 'px');
-          rankValue.style.setProperty('font-size', size + 'px', 'important');
-        };
-        const fits = () => avgValue.getBoundingClientRect().right + 4 + rankWrap.getBoundingClientRect().width <= right;
-        setSize(19);
-        if (!fits()) {
-          avgValue.style.setProperty('padding-inline', '4px');
-          rankValue.style.setProperty('padding-inline', '11px');
-          for (let size = 19; size >= 12; size--) {
-            setSize(size);
-            if (fits()) break;
-          }
-        }
+        avgValue.style.setProperty('font-size', '19px');
+        rankValue.style.setProperty('font-size', '19px', 'important');
         const rankLeft = avgValue.getBoundingClientRect().right + 4;
         const available = Math.max(0, right - rankLeft);
-        rankValue.style.minWidth = available + 'px';
         rankValue.style.boxSizing = 'border-box';
+        rankValue.style.minWidth = '0';
+        rankValue.style.width = available + 'px';
         rankValue.style.textAlign = 'center';
+        rankValue.style.setProperty('padding-inline', '0px');
+        const textWidth = rankValue.scrollWidth;
+        const padding = Math.max(0, Math.min(11, (available - textWidth - 2) / 2));
+        rankValue.style.setProperty('padding-inline', padding + 'px');
+        rankWrap.style.width = available + 'px';
         rankWrap.style.left = (rankLeft - row.getBoundingClientRect().left) + 'px';
         rankWrap.style.right = 'auto';
       }
