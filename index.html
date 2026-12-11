@@ -1451,7 +1451,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11p';
+const APP_VERSION = '2026-12-11q';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6065,10 +6065,11 @@ function alignHourlyWithNashi() {
       if (rankWrap && rankWrap.style.display !== 'none') {
         const row = avgWrap.parentElement;
         const header = row.closest('.header');
-        const right = header.getBoundingClientRect().right - 6;
+        const right = Math.min(header.getBoundingClientRect().right, document.documentElement.clientWidth) - 2;
         const rankValue = document.getElementById('headerRank');
         avgValue.style.setProperty('padding-inline', '11px');
         rankValue.style.setProperty('padding-inline', '11px');
+        rankValue.style.minWidth = '0';
         const setSize = size => {
           avgValue.style.setProperty('font-size', size + 'px');
           rankValue.style.setProperty('font-size', size + 'px', 'important');
@@ -6077,13 +6078,18 @@ function alignHourlyWithNashi() {
         setSize(19);
         if (!fits()) {
           avgValue.style.setProperty('padding-inline', '4px');
-          rankValue.style.setProperty('padding-inline', '4px');
+          rankValue.style.setProperty('padding-inline', '11px');
           for (let size = 19; size >= 12; size--) {
             setSize(size);
             if (fits()) break;
           }
         }
-        rankWrap.style.left = (avgValue.getBoundingClientRect().right + 4 - row.getBoundingClientRect().left) + 'px';
+        const rankLeft = avgValue.getBoundingClientRect().right + 4;
+        const available = Math.max(0, right - rankLeft);
+        rankValue.style.minWidth = available + 'px';
+        rankValue.style.boxSizing = 'border-box';
+        rankValue.style.textAlign = 'center';
+        rankWrap.style.left = (rankLeft - row.getBoundingClientRect().left) + 'px';
         rankWrap.style.right = 'auto';
       }
     }
