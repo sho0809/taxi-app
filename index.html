@@ -1452,7 +1452,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-11u';
+const APP_VERSION = '2026-12-11v';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -5820,7 +5820,7 @@ function renderStats() {
       : `showPeriodHistory('${currentStatTab}','${key}')`;
     const style = `${isCurrent ? 'background:#e3f2fd;' : ''}cursor:pointer;`;
     return `
-    <div class="loc-rank-item" style="${style}" onclick="${onTap}">
+    <div class="loc-rank-item" ${currentStatTab === 'day' && key === resolveDefaultViewDate() ? 'id="headerCurrentRankItem"' : ''} style="${style}${currentStatTab === 'day' && key === resolveDefaultViewDate() ? 'background:#e3f2fd;' : ''}" onclick="${onTap}">
       <div class="loc-rank-num ${medalClasses[i]||''}">${i+1}</div>
       <div class="loc-rank-body">
         <div class="loc-rank-name${currentStatTab === 'week' ? ' week-days' : ''}">${r.label}</div>
@@ -5885,11 +5885,12 @@ function openDailySalesRanking() {
   switchPage('stats');
   switchStatTab('day');
   requestAnimationFrame(() => {
-    const label = document.getElementById('rankingLabel');
-    if (!label) return;
+    const current = document.getElementById('headerCurrentRankItem');
+    const target = current || document.getElementById('rankingLabel');
+    if (!target) return;
     const header = document.querySelector('.header');
-    label.style.scrollMarginTop = ((header ? header.getBoundingClientRect().height : 0) + 8) + 'px';
-    label.scrollIntoView({block:'start', behavior:'auto'});
+    target.style.scrollMarginTop = ((header ? header.getBoundingClientRect().height : 0) + 8) + 'px';
+    target.scrollIntoView({block:current ? 'center' : 'start', behavior:'auto'});
   });
 }
 
