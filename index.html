@@ -992,7 +992,10 @@
     <div id="dayReportSummary" style="display:flex;flex-wrap:wrap;gap:4px 14px;font-size:12px;font-weight:700;color:var(--text);background:var(--bg);border-radius:10px;padding:8px 10px;margin-bottom:8px;"></div>
     <div id="dayReportList" style="font-size:11.5px;line-height:1.5;overflow-y:auto;"></div>
     <div class="btn-row" style="margin-top:10px;">
-      <button type="button" class="btn btn-primary" aria-controls="dayReportSharePanel" aria-expanded="false" id="dayReportShareToggle" onclick="toggleDayReportShare()">営収集計を共有</button>
+      <button type="button" class="btn btn-gray" aria-controls="dayReportSharePanel" aria-expanded="false" id="dayReportShareToggle" onclick="toggleDayReportShare()">営収集計を共有</button>
+      <button type="button" class="btn btn-primary" aria-controls="dayReportDetailPanel" aria-expanded="false" id="dayReportDetailToggle" onclick="toggleDayReportDetails()">詳細をコピー</button>
+    </div>
+    <div class="btn-row" style="margin-top:8px;">
       <button type="button" class="btn btn-gray" onclick="closeDayReport()">閉じる</button>
     </div>
     <div id="dayReportSharePanel" hidden style="margin-top:8px;">
@@ -1001,6 +1004,17 @@
       <div class="btn-row" style="margin-top:8px;">
         <button type="button" class="btn btn-primary" id="dayReportNativeShare" onclick="shareDayReportText()">共有先を選ぶ</button>
         <button type="button" class="btn btn-gray" onclick="copyDayReportText()">コピー</button>
+      </div>
+    </div>
+    <div id="dayReportDetailPanel" hidden style="margin-top:10px;">
+      <label class="input-label" for="dayReportDetailText">コピーする詳細日報</label>
+      <p style="font-size:12px;margin:4px 0 8px;">詳しい住所を含むことがあります。貼り付け先と内容を確認してください。</p>
+      <label style="display:flex;gap:6px;align-items:center;margin-bottom:8px;font-size:13px;">
+        <input type="checkbox" id="dayReportIncludePrivate" onchange="refreshDayReportDetails()"> 乗客情報とメモも含める
+      </label>
+      <textarea class="input-field" id="dayReportDetailText" rows="7" style="display:block;width:100%;font-size:16px;resize:none;" readonly></textarea>
+      <div class="btn-row" style="margin-top:8px;">
+        <button type="button" class="btn btn-primary" onclick="copyDayReportField('dayReportDetailText','詳細日報')">詳細日報をコピー</button>
       </div>
     </div>
   </div>
@@ -1461,7 +1475,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-17a';
+const APP_VERSION = '2026-12-17b';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -4451,7 +4465,11 @@ function saveSchedAdd() {
 }
 
 // ==================== 1日の記録まとめ（スクリーンショット用） ====================
+let dayReportWorkDate = null;
 function openDayReport(date) {
+  dayReportWorkDate = date;
+  document.getElementById('dayReportIncludePrivate').checked = false;
+  setDayReportDetailsOpen(false);
   renderDayReport(date);
   setDayReportShareOpen(false);
   document.getElementById('dayReportNativeShare').hidden = typeof navigator.share !== 'function';
@@ -4463,7 +4481,81 @@ function setDayReportShareOpen(open) {
   document.getElementById('dayReportShareToggle').setAttribute('aria-expanded', String(open));
 }
 function toggleDayReportShare() {
-  setDayReportShareOpen(document.getElementById('dayReportSharePanel').hidden);
+  const open = document.getElementById('dayReportSharePanel').hidden;
+  if (open) setDayReportDetailsOpen(false);
+  setDayReportShareOpen(open);
+}
+
+function setDayReportDetailsOpen(open) {
+  const panel = document.getElementById('dayReportDetailPanel');
+  panel.hidden = !open;
+  document.getElementById('dayReportDetailToggle').setAttribute('aria-expanded', String(open));
+  if (!open) {
+    document.getElementById('dayReportIncludePrivate').checked = false;
+    document.getElementById('dayReportDetailText').value = '';
+  }
+}
+function toggleDayReportDetails() {
+  const panel = document.getElementById('dayReportDetailPanel');
+  const open = panel.hidden;
+  if (open) setDayReportShareOpen(false);
+  setDayReportDetailsOpen(open);
+  if (open) {
+    refreshDayReportDetails();
+    panel.scrollIntoView({block:'nearest'});
+  }
+}
+function refreshDayReportDetails() {
+  if (!dayReportWorkDate) return;
+  const field = document.getElementById('dayReportDetailText');
+  field.value = buildDayReportDetails(
+    dayReportWorkDate,
+    document.getElementById('dayReportShareText').value,
+    document.getElementById('dayReportIncludePrivate').checked
+  );
+  field.scrollTop = 0;
+}
+function buildDayReportDetails(date, summary, includePrivate) {
+  const items = [];
+  const sortKey = time => /^\d{1,2}:\d{2}$/.test(time || '') ? tripSortKey({pickupTime:time}) : Infinity;
+  const timeLabel = time => {
+    if (!/^\d{1,2}:\d{2}$/.test(time || '')) return '未記録';
+    return (Number(time.split(':')[0]) < 6 ? '翌日 ' : '') + time;
+  };
+  const clean = value => String(value ?? '').trim();
+  const yen = value => Number.isFinite(Number(value)) ? '¥' + Number(value).toLocaleString('ja-JP') : '未記録';
+  for (const trip of getTrips().filter(t => t.date === date)) {
+    const via = getTripViaPoints(trip);
+    const lines = [
+      '乗車時刻：' + timeLabel(trip.pickupTime) + ' ／ 降車時刻：' + timeLabel(trip.dropoffTime),
+      '乗車地：' + (clean(trip.pickup) || '未記録'),
+      ...(via.length ? ['経由地：' + via.join(' → ')] : []),
+      '降車地：' + (clean(trip.dropoff) || '未記録'),
+      ...(clean(trip.dropoffDetail) && clean(trip.dropoffDetail) !== clean(trip.dropoff) ? ['降車場所詳細：' + clean(trip.dropoffDetail)] : []),
+      '運賃（税込）：' + yen(getTripFare(trip)) + ' ／ 支払い：' + (clean(trip.payMethod) || '未記録'),
+      '現金：' + (trip.cashFare == null ? '未記録' : yen(trip.cashFare)) + ' ／ 未収：' + yen(trip.uncollectedFare || 0) + ' ／ チップ：' + yen(trip.tip || 0),
+      '乗車人数：' + (trip.passengers == null ? '未記録' : trip.passengers + '人')
+    ];
+    if (includePrivate) {
+      const pax = [trip.paxName, trip.paxGender, trip.paxAge].map(clean).filter(Boolean);
+      if (pax.length) lines.push('乗客情報：' + pax.join(' ／ '));
+      if (trip.paxMaleCount != null || trip.paxFemaleCount != null) {
+        lines.push('人数内訳：男性 ' + (trip.paxMaleCount ?? '未記録') + ' ／ 女性 ' + (trip.paxFemaleCount ?? '未記録'));
+      }
+      if (clean(trip.memo)) lines.push('メモ：' + clean(trip.memo));
+    }
+    items.push({ at: sortKey(trip.pickupTime), type: clean(trip.tripType) || '流し', lines });
+  }
+  for (const [type, stops] of [['休憩', getScheduleBreaks(date)], ['給油', getScheduleFuelStops(date)]]) {
+    for (const stop of stops) {
+      const lines = ['開始：' + timeLabel(stop.start) + ' ／ 終了：' + timeLabel(stop.end)];
+      if (clean(stop.place)) lines.push('場所：' + clean(stop.place));
+      items.push({ at: sortKey(stop.start), type, lines });
+    }
+  }
+  items.sort((a,b) => a.at - b.at);
+  const body = items.map(({type,lines}, i) => ['[' + (i+1) + '] ' + type, ...lines].join('\n')).join('\n\n');
+  return summary + '\n\n【時系列の詳細】\n' + (body || 'この日の明細はありません。');
 }
 
 function buildDayReportShareText(date, totals) {
@@ -4497,11 +4589,14 @@ async function shareDayReportText() {
 }
 
 async function copyDayReportText() {
-  const field = document.getElementById('dayReportShareText');
+  return copyDayReportField('dayReportShareText', '営収集計');
+}
+async function copyDayReportField(id, label) {
+  const field = document.getElementById(id);
   try {
     if (!navigator.clipboard || typeof navigator.clipboard.writeText !== 'function') throw new Error();
     await navigator.clipboard.writeText(field.value);
-    showToast('営収集計をコピーしました ✓');
+    showToast(label + 'をコピーしました ✓');
   } catch (error) {
     field.focus();
     field.select();
@@ -4510,6 +4605,8 @@ async function copyDayReportText() {
   }
 }
 function closeDayReport() {
+  setDayReportDetailsOpen(false);
+  dayReportWorkDate = null;
   document.getElementById('dayReportModal').classList.remove('open');
 }
 function renderDayReport(date) {
