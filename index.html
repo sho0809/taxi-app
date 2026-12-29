@@ -1479,7 +1479,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-29b';
+const APP_VERSION = '2026-12-29c';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -3308,7 +3308,7 @@ function updateTodaySummary() {
   document.getElementById('summaryNavNextBtn').disabled = today >= todayStr();
   document.getElementById('summaryTitle').textContent = isToday ? '本日サマリー' : 'サマリー';
   document.getElementById('todaySalesLabel').textContent = isToday ? '本日営収額' : '営収額';
-  document.getElementById('todayHourlyLabel').textContent = '現在の時給';
+  document.getElementById('todayHourlyLabel').textContent = isToday ? '現在の時給' : '最終時給';
 
   const trips = getTrips().filter(t => t.date === today);
   const sumF   = arr => arr.reduce((s,t) => s + getTripFare(t), 0);
@@ -3331,13 +3331,11 @@ function updateTodaySummary() {
 
   // 時給 = 営収額（税抜） ÷ 実働時間（タイムラインの合計時間） × 0.5
   // （スプレッドシートの計算式 =IF(AND(ISNUMBER(F40),ISNUMBER(H34),H34<>0),F40/(H34*24)*0.5,"") に準拠）
-  // サマリーの他の項目は閲覧中の日付（today）に従うが、時給だけはタイムライン画面と
-  // 常に完全一致させるため、タイムラインが表示している日付（schedCurrentDate）と
-  // 全く同じ計算方法で求める
-  const hourlyDate = schedCurrentDate;
-  const hourlyScheduleResult = computeScheduleSegments(hourlyDate);
+  // サマリーで選択した日付の時給を、同じ日のタイムラインと同じ計算方法で求める。
+  // 過去日は保存済み業務終了時刻まで（未記録なら最後の降車時刻まで）、当日は現在時刻まで。
+  const hourlyScheduleResult = computeScheduleSegments(today);
   const totalWorkMin = hourlyScheduleResult ? hourlyScheduleResult.allMin : 0;
-  const hourlyWage = totalWorkMin > 0 ? Math.round(dayTotalExTax(hourlyDate) / (totalWorkMin / 60) * 0.5) : null;
+  const hourlyWage = totalWorkMin > 0 ? Math.round(totalExTax / (totalWorkMin / 60) * 0.5) : null;
 
   // 未収額 = 支払方法が現金以外の記録の全額 ＋ 現金払いでも障害者割引で別途未収にした分
   // （uncollectedFareは保存時点でこの2種類の合計として計算済みのため、そのまま合計すればよい）
