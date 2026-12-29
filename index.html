@@ -447,6 +447,8 @@
   .pax-history-item:active { background:#e3f2fd; }
   .pax-history-item .ph-date { font-weight:700; color:var(--primary); }
   .pax-history-item .ph-route { color:var(--muted); }
+  .pax-history-item .ph-meta { color:var(--muted); margin-top:2px; font-variant-numeric:tabular-nums; }
+  #goPaxCancelWarning { white-space:pre-line; }
 
   /* タイムライン */
   .sched-item { background:rgba(var(--surface-rgb),0.92); border:1px solid var(--glass-border); border-radius:14px; padding:13px 15px; margin-bottom:9px; box-shadow:var(--glass-shadow); border-left:4px solid var(--border); }
@@ -1479,7 +1481,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-29d';
+const APP_VERSION = '2026-12-29e';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -1888,19 +1890,29 @@ function updateGoPaxCancelWarning() {
   const match = matchesCanceledCustomer(name, gender, age);
   if (match) {
     const dateLabel = match.date
-      ? (() => { const [, mm, dd] = match.date.split('-'); return `${parseInt(mm, 10)}/${parseInt(dd, 10)}`; })()
-      : '';
+      ? (() => { const [yy, mm, dd] = match.date.split('-'); return `${yy}/${parseInt(mm, 10)}/${parseInt(dd, 10)}`; })()
+      : '未登録';
     const details = [
-      dateLabel ? `登録日：${dateLabel}` : '',
+      `キャンセル日：${dateLabel}`,
       match.time ? `時間：${match.time}` : '',
       match.place ? `場所：${match.place}` : ''
     ].filter(Boolean);
-    box.textContent = `⚠️ キャンセルした人と一致します${details.length ? '（' + details.join('・') + '）' : ''}`;
+    box.textContent = '⚠️ キャンセルした人と一致します\n' + details.join('　');
     box.style.display = 'block';
   } else {
     box.style.display = 'none';
     box.textContent = '';
   }
+}
+// 過去の乗客履歴に、保存済みの支払方法・乗車人数の内訳を表示する。
+function formatPaxHistoryMeta(t) {
+  const escape = value => String(value).replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  const validCount = v => v !== undefined && v !== null && v !== '' && Number.isInteger(Number(v)) && Number(v) >= 0;
+  const hasMale = validCount(t.paxMaleCount), hasFemale = validCount(t.paxFemaleCount);
+  const count = hasMale && hasFemale ? `男${Number(t.paxMaleCount)} 女${Number(t.paxFemaleCount)}`
+    : (hasMale || hasFemale) ? `男${hasMale ? Number(t.paxMaleCount) : '未記録'} 女${hasFemale ? Number(t.paxFemaleCount) : '未記録'}`
+    : validCount(t.passengers) ? `${Number(t.passengers)}名（男女内訳未記録）` : '未記録';
+  return `支払：${escape(t.payMethod || '未記録')}　人員：${count}`;
 }
 // 名前入力中に過去のGO乗車履歴（日付・乗降場所）を候補表示。
 // 名前の頭文字が一致し、かつ現在選択中の性別・年代が一致する履歴のみを候補にする。
@@ -1952,6 +1964,7 @@ function onGoPaxNameInput() {
       <div class="pax-history-item" onclick="applyGoPaxHistory(${t.id})">
         <span class="ph-date" style="display:inline-flex;gap:4px;"><span style="display:inline-block;width:52px;font-variant-numeric:tabular-nums;">${parseInt(mm)}/${parseInt(dd)}(${dow})</span><span style="display:inline-block;width:38px;font-variant-numeric:tabular-nums;">${t.pickupTime||''}</span><span style="font-variant-numeric:tabular-nums;">${duration ? `(${duration})` : ''}</span></span> ${t.paxName} ${t.paxGender||''}${t.paxAge||''}　<b>¥${fare.toLocaleString()}</b>${t.tip > 0 ? ` <span style="color:var(--muted);">+チップ¥${t.tip.toLocaleString()}</span>` : ''}
         <div class="ph-route">${formatTripRoute(t)}</div>
+        <div class="ph-meta">${formatPaxHistoryMeta(t)}</div>
       </div>
     `;
   }).join('');
@@ -2005,6 +2018,7 @@ function onPlainMemoInput() {
       <div class="pax-history-item" onclick="applyPlainMemoHistory(${t.id})">
         <span class="ph-date" style="display:inline-flex;gap:4px;"><span style="display:inline-block;width:52px;font-variant-numeric:tabular-nums;">${parseInt(mm)}/${parseInt(dd)}(${dow})</span><span style="display:inline-block;width:38px;font-variant-numeric:tabular-nums;">${t.pickupTime||''}</span><span style="font-variant-numeric:tabular-nums;">${duration ? `(${duration})` : ''}</span></span> ${formatPaxLabel(t)}　<b>¥${fare.toLocaleString()}</b>${t.tip > 0 ? ` <span style="color:var(--muted);">+チップ¥${t.tip.toLocaleString()}</span>` : ''}
         <div class="ph-route">${formatTripRoute(t)}</div>
+        <div class="ph-meta">${formatPaxHistoryMeta(t)}</div>
       </div>
     `;
   }).join('');
@@ -2207,18 +2221,14 @@ function getLocationSuggestions(query) {
   return suggestions;
 }
 
-// 降車場所詳細（店名・施設名など）の予測変換。過去の記録＋アプリ内で登録した読み方をもとに候補を出す
+// 降車場所詳細は登録済みイニシャルの先頭一致だけで候補を出す。
 function dropoffDetailMatchesQuery(name, q, hintMap) {
   const hints = hintMap || getUserDropoffDetailReadings();
-  const qBase = stripDakuten(q);
-  if (stripDakuten(name).includes(qBase)) return true;
+  if (!Object.prototype.hasOwnProperty.call(hints, name)) return false;
   const hint = hints[name];
-  if (!hint) return false;
-  const hintBase = stripDakuten(hint);
-  if (hintBase.startsWith(qBase)) return true;
-  // 読み方の登録は頭文字1文字だけのことが多く、頭文字が一致していれば
-  // そのあと何文字入力しても候補に残るようにする（乗車・降車場所と同じ扱い）
-  return hintBase.length === 1 && qBase.startsWith(hintBase);
+  if (typeof hint !== 'string' || !hint.trim()) return false;
+  const qBase = stripDakuten(q);
+  return !!qBase && stripDakuten(hint.trim()).startsWith(qBase);
 }
 function getDropoffDetailSuggestions(query) {
   const q = (query || '').trim();
