@@ -1479,7 +1479,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30a';
+const APP_VERSION = '2026-12-30b';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -3208,9 +3208,16 @@ function syncViewDatesToLatest() {
   }
 }
 
-// 待機時間を自動計算（7:30起点 − 乗車時間合計）
+// 日別開始時刻：2026/12/30だけ6時出勤。通常の勤務日は7:30のまま。
+function shiftStartHM(date) {
+  return date === '2026-12-30' ? '06:00' : '07:30';
+}
+function shiftStartDate(date) {
+  return new Date(date + 'T' + shiftStartHM(date) + ':00');
+}
+// 待機時間を自動計算（日別の開始時刻 − 乗車時間合計）
 function calcWaitMinutes(date, endTime) {
-  const shiftStart = new Date(date + 'T07:30:00');
+  const shiftStart = shiftStartDate(date);
   // 終了時刻の優先順位: 引数 > 保存済み業務終了時刻 > 現在時刻
   const savedEnd = getDayEndTime(date);
   const now = endTime || savedEnd || new Date();
@@ -3255,7 +3262,7 @@ function getScheduleEndTime(date) {
 
   const isToday = date === todayStr();
   const savedEnd = getDayEndTime(date);
-  let cursor = new Date(date + 'T07:30:00');
+  let cursor = shiftStartDate(date);
   function toDate(timeStr) {
     const d = new Date(date + 'T' + timeStr + ':00');
     while (d < cursor) d.setDate(d.getDate() + 1);
@@ -3913,8 +3920,8 @@ let hourlyChartInstance = null;
 let currentHourlyDow = 'all';
 const DOW_LABELS = ['日','月','火','水','木','金','土'];
 
-// 勤務時間順の時間帯（7時〜翌5時）
-const SHIFT_HOURS = [7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,0,1,2,3,4,5];
+// 勤務時間順の時間帯（早出6時〜翌5時）
+const SHIFT_HOURS = [6,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,0,1,2,3,4,5];
 
 function switchHourlyDow(dow) {
   if (!['all','1','3','5'].includes(dow)) dow = 'all';
@@ -4808,7 +4815,7 @@ function pickPlace(inputId, name) {
 function saveSchedEndTimeValue(val) {
   const date = schedCurrentDate;
   if (!val) { showToast('終了時刻を入力してください'); return false; }
-  const shiftStart = new Date(date + 'T07:30:00');
+  const shiftStart = shiftStartDate(date);
   const d = new Date(date + 'T' + val + ':00');
   if (d < shiftStart) d.setDate(d.getDate() + 1); // 深夜をまたぐ場合は翌日扱い
   saveDayEndTime(date, d);
@@ -5066,7 +5073,7 @@ function closeSummaryDetailModal() {
 function computeScheduleSegments(date) {
   const isToday = date === todayStr();
   const now = new Date();
-  const shiftStart = new Date(date + 'T07:30:00');
+  const shiftStart = shiftStartDate(date);
 
   const trips = getTrips()
     .filter(t => t.date === date && t.pickupTime && t.dropoffTime)
@@ -5184,7 +5191,7 @@ function renderSchedule() {
   const date = schedCurrentDate;
   const isToday = date === todayStr();
   const now = new Date();
-  const shiftStart = new Date(date + 'T07:30:00');
+  const shiftStart = shiftStartDate(date);
 
   // 過去の勤務日一覧（記録がある日＋今日）をプルダウンに表示
   const workDates = [...new Set(getTrips().map(t=>t.date))];
@@ -5335,8 +5342,18 @@ function renderSchedule() {
 }
 
 // ==================== タイムライン グラフ（縦棒・複数日表示） ====================
-// 07:30〜翌5:00（アプリのシフト日の境界）を固定の縦軸スケールとして使う
-const GRAPH_DAY_SPAN_MIN = 21.5 * 60;
+// 比較グラフは時計時刻を共通軸にし、早出日があるときだけ左端を6時まで広げる。
+// 通常日の勤務時間計算は個別の開始時刻を使用し、グラフの表示範囲には影響されない。
+let graphAxisStartMin = 450;
+let GRAPH_DAY_SPAN_MIN = 1290;
+function prepareGraphTimeAxis() {
+  const dates = [todayStr(), ...new Set(getTrips().map(t => t.date))];
+  graphAxisStartMin = Math.min(...dates.map(date => {
+    const [h,m] = shiftStartHM(date).split(':').map(Number);
+    return h * 60 + m;
+  }));
+  GRAPH_DAY_SPAN_MIN = 1440 + 5 * 60 - graphAxisStartMin;
+}
 const GRAPH_TYPE_COLORS = { '配車': '#ff6b00', 'GO': '#1a73e8', '流し': '#00a152' };
 const GRAPH_OTHER_COLORS = { break: '#f5a623', fuel: '#00acc1', vacant: '#ddd' };
 
@@ -5358,16 +5375,17 @@ function closeScheduleGraphModal() {
 }
 
 function renderScheduleGraph() {
+  prepareGraphTimeAxis();
   // 記録がある日を古い順に並べて、それぞれを縦棒グラフの1列にする
   // （当日はまだ1件も記録がなければ列を表示しない）
   const dates = [...new Set(getTrips().map(t => t.date))].sort();
 
-  // 左側の時刻目盛り（07:30〜翌5:00）。1時間刻みで細かく表示する。各列のグリッド線と位置を揃えるため先に計算する
+  // 左側の時計時刻目盛りを共通軸に合わせる。
   const axisHours = [];
-  for (let h = 8; h <= 23; h++) axisHours.push(h);
+  for (let h = Math.ceil(graphAxisStartMin / 60); h <= 23; h++) axisHours.push(h);
   for (let h = 0; h <= 4; h++) axisHours.push(h);
   const axisTicks = axisHours.map(h => {
-    let minFromStart = (h - 7.5) * 60;
+    let minFromStart = h * 60 - graphAxisStartMin;
     if (minFromStart < 0) minFromStart += 24 * 60;
     return { h, topPct: minFromStart / GRAPH_DAY_SPAN_MIN * 100 };
   });
@@ -5386,7 +5404,9 @@ function renderScheduleGraph() {
 
     const result = computeScheduleSegments(date);
     const barsHTML = result ? result.segments.map(seg => {
-      const startMin = (seg.start - result.shiftStart) / 60000;
+      const [startH,startM] = shiftStartHM(date).split(':').map(Number);
+      const dayOffset = startH * 60 + startM - graphAxisStartMin;
+      const startMin = (seg.start - result.shiftStart) / 60000 + dayOffset;
       const durMin = (seg.end - seg.start) / 60000;
       const topPct = Math.max(0, startMin / GRAPH_DAY_SPAN_MIN * 100);
       const heightPct = Math.max(0, durMin / GRAPH_DAY_SPAN_MIN * 100);
@@ -5448,10 +5468,10 @@ function switchGraphTab(tab) {
 }
 
 // ==================== 営収額比較グラフ（今日の累計 vs 過去の平均） ====================
-// シフト開始（07:30）からの経過分。翌5:00までを 0〜GRAPH_DAY_SPAN_MIN の範囲で表す
+// 比較グラフの共通時計軸の開始から翌5時までの経過分。
 function minutesFromShiftStart(hm) {
   const [h, m] = hm.split(':').map(Number);
-  let min = (h * 60 + m) - 7 * 60 - 30;
+  let min = (h * 60 + m) - graphAxisStartMin;
   if (min < 0) min += 24 * 60;
   return min;
 }
@@ -5461,7 +5481,7 @@ function nowMinutesIntoShift() {
   return raw > GRAPH_DAY_SPAN_MIN ? 0 : raw;
 }
 function shiftMinToHM(min) {
-  const total = (7 * 60 + 30 + Math.round(min)) % (24 * 60);
+  const total = (graphAxisStartMin + Math.round(min)) % (24 * 60);
   return `${pad(Math.floor(total / 60))}:${pad(total % 60)}`;
 }
 // 1日分の乗降記録を、乗車時刻から降車時刻にかけて営収額が積み上がっていく
@@ -5646,6 +5666,7 @@ function interpAt(samples, min) {
 }
 
 function renderSalesCompareGraph() {
+  prepareGraphTimeAxis();
   const today = buildTodayCurve();
   const avg = buildAverageCurve(today.date, salesCompareDow);
   const avgAtNow = avg ? interpAt(avg.samples, today.nowMin) : 0;
@@ -5727,9 +5748,9 @@ function renderSalesCompareGraph() {
   ).join('');
 
   // 横軸目盛り（3時間おき）と縦軸目盛り（¥10,000〜¥60,000の固定刻み）
-  const axisHours = [8, 11, 14, 17, 20, 23, 2];
+  const axisHours = graphAxisStartMin === 360 ? [6, 9, 12, 15, 18, 21, 0, 3] : [8, 11, 14, 17, 20, 23, 2];
   const xTicksHTML = axisHours.map(h => {
-    let min = (h - 7.5) * 60; if (min < 0) min += 24 * 60;
+    let min = h * 60 - graphAxisStartMin; if (min < 0) min += 24 * 60;
     return `<text x="${x(min).toFixed(1)}" y="${H - 8}" font-size="11" font-weight="600" fill="var(--muted)" text-anchor="middle">${pad(h)}時</text>`;
   }).join('');
   const yTickVals = [10000, 20000, 30000, 40000, 50000, 60000];
@@ -6284,7 +6305,7 @@ function mergeJune30IntoJune29() {
     }
     // 終了時刻は移動元の日付ではなく、6/29シフト内の時計時刻に合わせる。
     // 旧終了時刻より後の乗降記録があれば、少なくとも最後の降車時刻までは反映する。
-    const start = new Date(to + 'T07:30:00');
+    const start = shiftStartDate(to);
     const endOfShift = value => {
       if (!value) return null;
       const d = new Date(value);
