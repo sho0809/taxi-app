@@ -305,26 +305,10 @@
   .stat-card.wage-mid .stat-value, .stat-card.wage-mid .stat-label,
   .stat-card.wage-high .stat-value, .stat-card.wage-high .stat-label { color: white; }
   .stat-card.wage-low .stat-label, .stat-card.wage-mid .stat-label, .stat-card.wage-high .stat-label { opacity: 0.85; }
-  /* 休憩中は「休憩」タブと同じ色を「休憩時間」カードにも付け、ひと目で進行中とわかるようにする。
-     休憩が終わると元の表示に戻る */
-  .stat-card.ongoing-break { background: #f5a623; border-color: transparent; }
-  .stat-card.ongoing-break .stat-value, .stat-card.ongoing-break .stat-label { color: white; opacity: 0.95; }
-
-  /* 休憩中はどの画面を見ていても全画面で表示し、タップすると休憩を終了して時刻を記録する
-     （休憩タブを押して終了するのと同じ処理）。ヘッダー・ボトムナビより上に重ね、
-     場所入力などのモーダル（z-index:300〜）より下に置くことで、休憩開始直後に開く
-     場所選択モーダルはこの上に正しく表示される */
-  .break-fullscreen { position: fixed; inset: 0; z-index: 250; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 10px; background: linear-gradient(165deg, #ffb94d, #f5a623); cursor: pointer; animation: breakFullscreenIn 0.25s ease; }
-  body.break-active > .header { z-index:251; }
-  .break-fullscreen { padding-top:var(--header-actual, 0px); box-sizing:border-box; }
-  .break-fullscreen-text { font-size: 44px; font-weight: 800; color: white; letter-spacing: 1px; }
-  .break-fullscreen-time { font-size: 17px; font-weight: 700; color: rgba(255,255,255,0.95); background: rgba(255,255,255,0.18); border-radius: 999px; padding: 6px 16px; }
-  .break-fullscreen-hint { font-size: 14px; font-weight: 600; color: rgba(255,255,255,0.85); }
   @keyframes breakFullscreenIn { from { opacity: 0; } to { opacity: 1; } }
 
   /* 新しいバージョンが見つかったとき、画面中央に大きく表示する。タップで更新を適用する。
-     休憩中の全画面表示より上、場所入力などのモーダルより下に置き、進行中の入力画面は
-     遮らないようにする */
+     場所入力などのモーダルより下に置き、進行中の入力画面は遮らないようにする */
   .update-available-fullscreen { position: fixed; inset: 0; z-index: 260; display: none; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: linear-gradient(165deg, var(--primary), var(--primary-dark)); cursor: pointer; animation: breakFullscreenIn 0.25s ease; }
   .update-available-icon { font-size: 52px; color: white; animation: updateAvailableSpin 1.8s linear infinite; }
   .update-available-text { font-size: 28px; font-weight: 800; color: white; letter-spacing: 0.5px; text-align: center; padding: 0 24px; }
@@ -1237,13 +1221,6 @@
 
 </nav>
 
-<!-- 休憩中は、どの画面を見ていても全画面で表示する。タップで休憩を終了し時刻を記録する -->
-<div class="break-fullscreen" id="breakFullscreen" style="display:none;" onclick="toggleSchedStop('break')">
-  <div class="break-fullscreen-text">休憩中</div>
-  <div class="break-fullscreen-time" id="breakFullscreenTime"></div>
-  <div class="break-fullscreen-hint">タップして終了</div>
-</div>
-
 <!-- 新しいバージョンが見つかったときに画面中央へ大きく表示する。タップで更新を適用する -->
 <div class="update-available-fullscreen" id="updateAvailableFullscreen" style="display:none;" onclick="applyAppUpdate()">
   <div class="update-available-icon">↻</div>
@@ -1479,7 +1456,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30b';
+const APP_VERSION = '2026-12-30c';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -4513,20 +4490,6 @@ function toggleSchedStop(kind) {
   renderSchedule();
 }
 
-// 休憩の全画面表示に「開始時刻〜現在（経過分）」を出す。休憩中でなければ空にする。
-// startHM は "HH:MM" 形式の開始時刻（タイムラインの他の表示と同じ形式）
-function updateBreakFullscreenTime(startHM) {
-  const el = document.getElementById('breakFullscreenTime');
-  if (!el) return;
-  if (!startHM) { el.textContent = ''; return; }
-  const [h, m] = startHM.split(':').map(Number);
-  const start = new Date();
-  start.setHours(h, m, 0, 0);
-  let diffMin = Math.round((Date.now() - start.getTime()) / 60000);
-  if (diffMin < 0) diffMin += 1440; // 日をまたいだ場合
-  el.textContent = `${startHM}〜現在（${fmtWait(diffMin)}経過）`;
-}
-
 // 進行中かどうかに応じてタブの表示を切り替える
 function renderSchedTabs() {
   const date = schedCurrentDate;
@@ -4542,14 +4505,7 @@ function renderSchedTabs() {
     btn.classList.toggle('ongoing-break', ongoing && kind === 'break');
     btn.classList.toggle('ongoing-fuel', ongoing && kind === 'fuel');
     btn.classList.toggle('done', kind === 'fuel' && done);
-    // 「休憩時間」カードも休憩タブと同じ色にし、休憩が終わると元の表示に戻す
-    if (kind === 'break') {
-      document.getElementById('schedBreakCard').classList.toggle('ongoing-break', ongoing);
-      document.getElementById('breakFullscreen').style.display = ongoing ? 'flex' : 'none';
-      document.body.classList.toggle('break-active', ongoing);
-      const ongoingBreak = list.find(item => !item.end);
-      updateBreakFullscreenTime(ongoingBreak ? ongoingBreak.start : null);
-    }
+    // 休憩中も他の画面を操作できるよう、休憩ボタンだけに色を付ける。
   });
 }
 
@@ -6526,14 +6482,13 @@ updateTodaySummary();
 if (juneMergeResult > 0) showToast('6月30日の記録を6月29日に統合しました ✓');
 else if (juneMergeResult < 0) showToast('6月の記録を統合できませんでした。元の記録は保持しています。');
 updateFareDisplay();
-renderSchedTabs(); // 起動時、どのページを開いていても休憩中なら全画面表示が出るようにする
+renderSchedTabs(); // 起動時も進行中の休憩・給油のボタン表示を復元する
 setInterval(() => {
   updateHeader();
   updateTodaySummary();
   if (document.getElementById('page-recommend').classList.contains('active')) renderRecommend();
   if (document.getElementById('page-schedule').classList.contains('active')) renderSchedule();
-  // 休憩の全画面表示はどのページを見ていても出るため、タイムライン画面を開いていなくても
-  // 経過時間だけは毎分更新する
+  // タイムライン以外を開いている時も操作ボタンの状態を更新する
   else renderSchedTabs();
 }, 60000);
 selectType(getDefaultType()); // 起動時の種別を時間帯で設定
