@@ -792,6 +792,10 @@
           <div class="stat-value" id="statDrive">0分</div>
           <div class="stat-label">実車時間計</div>
         </div>
+        <div class="stat-card">
+          <div class="stat-value" id="statAvgRevenue">¥0</div>
+          <div class="stat-label" id="statAvgRevenueLabel">平均営収額</div>
+        </div>
       </div>
       <div class="section-label" id="rankingLabel">売上ランキング</div>
       <div id="rankingList"></div>
@@ -1475,7 +1479,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-17b';
+const APP_VERSION = '2026-12-29a';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -5908,6 +5912,9 @@ function renderStats() {
     ? dayTotalExTax(viewedDate)
     : sumDayTotalExTax(trips.map(t => t.date));
   const avgFare = trips.length ? floorDivInt(totalExTaxStat, trips.length * 10) * 10 : 0;
+  // 休業日を除いた乗務日ごとの税抜営収額の平均。既存の手動修正も反映する。
+  const avgRevenueDates = [...new Set((currentStatTab === 'day' ? allTrips : trips).map(t => t.date))];
+  const avgRevenue = avgRevenueDates.length ? Math.round(sumDayTotalExTax(avgRevenueDates) / avgRevenueDates.length) : 0;
 
   // 実車時間（乗車〜降車の合計）
   const jisshaMin = trips.reduce((s,t) => {
@@ -5925,6 +5932,8 @@ function renderStats() {
   document.getElementById('statSalesLabel').textContent = label;
   document.getElementById('statTrips').textContent = trips.length;
   document.getElementById('statAvg').textContent = `¥${avgFare.toLocaleString()}`;
+  document.getElementById('statAvgRevenue').textContent = `¥${avgRevenue.toLocaleString()}`;
+  document.getElementById('statAvgRevenueLabel').textContent = currentStatTab === 'day' ? '平均営収額（全期間）' : '平均営収額';
   document.getElementById('statDrive').textContent = fmtWait(jisshaMin);
 
   // Ranking — タブに応じて日別・週別・月別の全期間ランキングを表示
