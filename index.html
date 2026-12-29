@@ -1479,7 +1479,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-29a';
+const APP_VERSION = '2026-12-29b';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -2072,7 +2072,7 @@ const PLACE_NAME_READING_HINT = {
   '勝岡町':'か', '藤原町':'ふ', '藤原':'ふ', '北藤原町':'き', '春日町':'か', '室町':'む',
   '真砂町':'ま', '土橋町':'どばし', '竹原町':'た', '針田町':'は', '若草町':'わ', '木屋町':'き',
   '緑町':'み', '鉄炮町':'て', '清水町':'し', '姫原':'ひ',
-  '東温市牛渕':'と', '別府町':'へ', '祓川':'は', '竹原':'た', '内浜町':'う', '市坪南':'い', '鴨川':'か',
+  '東温市牛渕':'と', '別府町':'へ', '祓川':'は', '竹原':'たけはら', '内浜町':'う', '市坪南':'い', '鴨川':'か',
   '北井門':'き', '久万ノ台':'く', '市坪北':'い', '宮田町':'み',
   '山西町':'や', '東長戸':'ひ', '吉藤':'よ', '南江戸':'み', '東石井':'ひ', '高浜町':'た', '南白水':'み', '泉町':'い', '内宮町':'う', '堀江町':'ほ', '西長戸町':'に',
   '南斎院町':'み',
@@ -2172,6 +2172,7 @@ let locSuggestCache = {};
 function getLocationSuggestions(query) {
   const q = query.trim();
   if (!q) return [];
+  restoreTakeharaSuggestion();
   const hints = getMergedPlaceReadingHints();
   // 並び順は統計「場所」タブの乗車回数（＝乗車場所としての利用回数）に合わせる
   const freq = new Map();
@@ -2193,12 +2194,17 @@ function getLocationSuggestions(query) {
     if (!freq.has(name)) freq.set(name, { count: 0, lastKey: '' });
   });
   const hidden = getHiddenPlaces();
-  return [...freq.entries()]
+  const ranked = [...freq.entries()]
     .filter(([name]) => name !== q && !hidden.includes(name))
     // 最近使用した場所を優先し、利用実績がない場合のみ乗車回数で補う
     .sort((a,b) => b[1].lastKey.localeCompare(a[1].lastKey) || b[1].count - a[1].count)
-    .map(([name]) => name)
-    .slice(0, 20);
+    .map(([name]) => name);
+  const suggestions = ranked.slice(0, 20);
+  // 「た」では竹原を20件の表示上限で取りこぼさないようにする。
+  if (q === 'た' && ranked.includes('竹原') && !suggestions.includes('竹原')) {
+    suggestions[suggestions.length - 1] = '竹原';
+  }
+  return suggestions;
 }
 
 // 降車場所詳細（店名・施設名など）の予測変換。過去の記録＋アプリ内で登録した読み方をもとに候補を出す
@@ -2787,6 +2793,23 @@ function getBreakPlaceSuggestions(query) {
 const HIDDEN_PLACES_KEY = 'taxi_hidden_places';
 function getHiddenPlaces() {
   try { return JSON.parse(localStorage.getItem(HIDDEN_PLACES_KEY) || '[]'); } catch(e) { return []; }
+}
+// 旧バージョンで竹原を候補から消していた場合も、今回の修正で一度だけ復帰する。
+function restoreTakeharaSuggestion() {
+  const key = 'taxi_takehara_suggestion_restored_v1';
+  try {
+    if (localStorage.getItem(key)) return;
+    const hidden = getHiddenPlaces();
+    if (hidden.includes('竹原')) localStorage.setItem(HIDDEN_PLACES_KEY, JSON.stringify(hidden.filter(n => n !== '竹原')));
+    const suppressed = getSuppressedPlaceReadings();
+    if (suppressed.includes('竹原')) saveSuppressedPlaceReadings(suppressed.filter(n => n !== '竹原'));
+    const readings = getUserPlaceReadings();
+    if (Object.prototype.hasOwnProperty.call(readings, '竹原') && !String(readings['竹原']).startsWith('た')) {
+      readings['竹原'] = 'たけはら';
+      saveUserPlaceReadings(readings);
+    }
+    localStorage.setItem(key, '1');
+  } catch(e) { /* ストレージが使用できない場合は既定の読み方で表示する */ }
 }
 function hidePlaceFromSuggestions(name) {
   const list = getHiddenPlaces();
