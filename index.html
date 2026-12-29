@@ -808,9 +808,7 @@
       <div class="dow-tabs" id="hourlyDowTabs">
         <div class="dow-tab active" data-dow="all" onclick="switchHourlyDow('all')">全体</div>
         <div class="dow-tab" data-dow="1" onclick="switchHourlyDow('1')">月</div>
-        <div class="dow-tab" data-dow="2" onclick="switchHourlyDow('2')">火</div>
         <div class="dow-tab" data-dow="3" onclick="switchHourlyDow('3')">水</div>
-        <div class="dow-tab" data-dow="4" onclick="switchHourlyDow('4')">木</div>
         <div class="dow-tab" data-dow="5" onclick="switchHourlyDow('5')">金</div>
       </div>
       <div class="card">
@@ -1481,7 +1479,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-29e';
+const APP_VERSION = '2026-12-30a';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -3919,6 +3917,7 @@ const DOW_LABELS = ['日','月','火','水','木','金','土'];
 const SHIFT_HOURS = [7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,0,1,2,3,4,5];
 
 function switchHourlyDow(dow) {
+  if (!['all','1','3','5'].includes(dow)) dow = 'all';
   currentHourlyDow = dow;
   document.querySelectorAll('#hourlyDowTabs .dow-tab').forEach(el => {
     el.className = 'dow-tab' + (el.dataset.dow === dow ? ' active' : '');
@@ -4014,34 +4013,64 @@ function drawHourlyChart(shiftCounts) {
   });
 }
 
+// 時間帯ランキングの曜日・時刻を共通の条件として使う。
+function tripsForHourlyLocation(h, loc = null) {
+  return filterTripsByHourlyDow(getTrips().filter(t =>
+    t.pickupTime && t.pickup && t.pickup.trim() !== '' &&
+    parseInt(t.pickupTime.split(':')[0]) === h &&
+    (loc === null || t.pickup.trim() === loc)));
+}
+function hourlyDowSuffix() {
+  return currentHourlyDow === 'all' ? '' : `（${DOW_LABELS[parseInt(currentHourlyDow)]}曜日）`;
+}
 // 時間帯タップでその時間帯によく行くエリアを表示
 function showHourLocations(h) {
-  const trips = filterTripsByHourlyDow(getTrips().filter(t => t.pickupTime && t.pickup && t.pickup.trim() !== '' && parseInt(t.pickupTime.split(':')[0]) === h));
-
-  const map = {};
-  trips.forEach(t => {
+  const map = new Map();
+  tripsForHourlyLocation(h).forEach(t => {
     const loc = t.pickup.trim();
-    if (!map[loc]) map[loc] = { count: 0, total: 0 };
-    map[loc].count++;
-    map[loc].total += getTripFare(t);
+    if (!map.has(loc)) map.set(loc, { count: 0, total: 0 });
+    map.get(loc).count++;
+    map.get(loc).total += getTripFare(t);
   });
-  const items = Object.entries(map).map(([loc, d]) => ({ loc, count: d.count, total: d.total }))
+  const items = [...map.entries()].map(([loc, d]) => ({ loc, count: d.count, total: d.total }))
     .sort((a,b) => b.count - a.count);
-
-  const dowSuffix = currentHourlyDow === 'all' ? '' : `（${DOW_LABELS[parseInt(currentHourlyDow)]}曜日）`;
-  document.getElementById('hourLocationTitle').textContent = `${h}時台によく行くエリア${dowSuffix}`;
-  document.getElementById('hourLocationContent').innerHTML = items.length === 0
+  document.getElementById('hourLocationTitle').textContent = `${h}時台によく行くエリア${hourlyDowSuffix()}`;
+  const content = document.getElementById('hourLocationContent');
+  content.innerHTML = items.length === 0
     ? `<div style="text-align:center;padding:24px;color:var(--muted);">データがありません</div>`
     : items.map((it,i) => `
-      <div style="display:flex;justify-content:space-between;align-items:center;padding:8px 0;border-bottom:1px solid var(--border);">
-        <div style="font-size:14px;font-weight:700;">${i+1}. ${it.loc}</div>
+      <div class="hour-location-row" role="button" tabindex="0" style="display:flex;justify-content:space-between;align-items:center;gap:8px;padding:10px 0;border-bottom:1px solid var(--border);cursor:pointer;">
+        <div class="hour-location-name" style="font-size:14px;font-weight:700;flex:1;"></div>
         <div style="text-align:right;">
           <div style="font-size:14px;font-weight:700;color:var(--primary);">${it.count}回</div>
           <div style="font-size:11px;color:var(--muted);">合計¥${it.total.toLocaleString()}</div>
         </div>
+        <span style="color:var(--muted);">›</span>
       </div>
     `).join('');
+  content.querySelectorAll('.hour-location-row').forEach((el,i) => {
+    el.querySelector('.hour-location-name').textContent = `${i+1}. ${items[i].loc}`;
+    const open = () => showHourLocationHistory(h, items[i].loc);
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
   document.getElementById('hourLocationModal').classList.add('open');
+}
+// 地名をタップするとランキングと同じ曜日・時刻の記録だけを表示する。
+function showHourLocationHistory(h, loc) {
+  const trips = tripsForHourlyLocation(h, loc)
+    .sort((a,b) => b.date.localeCompare(a.date) || tripSortKey(b) - tripSortKey(a));
+  renderTripHistoryModal(`${loc}・${h}時台${hourlyDowSuffix()}の過去の記録`, trips, true);
+  prependStatisticsBackButton('時間帯のエリア一覧に戻る', () => showHourLocations(h));
+}
+function prependStatisticsBackButton(label, action) {
+  const button = document.createElement('button');
+  button.type = 'button';
+  button.className = 'btn btn-gray btn-sm';
+  button.style.marginBottom = '8px';
+  button.textContent = '‹ ' + label;
+  button.addEventListener('click', action);
+  document.getElementById('hourLocationContent').prepend(button);
 }
 function closeHourLocationModal() {
   document.getElementById('hourLocationModal').classList.remove('open');
@@ -4281,13 +4310,47 @@ function showDayHistory(date) {
   renderTripHistoryModal(`${fmtDate(date)}の記録`, trips, false);
 }
 
-// 売上ランキング（週別・月別）をタップして、その期間の乗車記録を一覧する
+// 週・月のランキングから、期間内の乗務日ごとの集計を表示する。
 function showPeriodHistory(kind, key) {
   const keyOf = t => kind === 'week' ? getWeekKeyOf(t.date) : getBillingPeriod(t.date).startStr;
-  const trips = getTrips().filter(t => keyOf(t) === key)
-    .sort((a,b) => (a.date + (a.pickupTime||'')).localeCompare(b.date + (b.pickupTime||'')));
-  const title = kind === 'week' ? `${fmtWeekLabel(key)}の記録` : `${getBillingPeriod(key).label}の記録`;
-  renderTripHistoryModal(title, trips, true);
+  const trips = getTrips().filter(t => keyOf(t) === key);
+  const byDate = new Map();
+  trips.forEach(t => {
+    if (!byDate.has(t.date)) byDate.set(t.date, []);
+    byDate.get(t.date).push(t);
+  });
+  const dates = [...byDate.keys()].sort();
+  const title = kind === 'week' ? fmtWeekLabel(key) : (dates.length ? getBillingPeriod(dates[0]).label : key);
+  document.getElementById('hourLocationTitle').textContent = `${title}の日別記録（${dates.length}日）`;
+  const content = document.getElementById('hourLocationContent');
+  const total = sumDayTotalExTax(dates);
+  content.innerHTML = `<div style="text-align:center;font-size:13px;color:var(--muted);margin-bottom:10px;">合計営収（税抜）¥${total.toLocaleString()} ／ ${trips.length}件</div>` +
+    (dates.length === 0 ? '<div style="text-align:center;padding:24px;color:var(--muted);">データがありません</div>' :
+      dates.map(date => {
+        const rows = byDate.get(date);
+        const revenue = dayTotalExTax(date);
+        const avg = floorDivInt(revenue, rows.length * 10) * 10;
+        const types = {};
+        rows.forEach(t => { const type = t.tripType || '流し'; types[type] = (types[type] || 0) + 1; });
+        return `<div class="period-day-row loc-rank-item" role="button" tabindex="0" style="cursor:pointer;">
+          <div class="loc-rank-body">
+            <div class="loc-rank-name">${fmtDate(date)}</div>
+            <div class="loc-rank-meta">${rows.length}件 ／ 平均 ¥${avg.toLocaleString()}</div>
+            <div style="margin-top:4px;">${typeBadges(types)}</div>
+          </div>
+          <div class="loc-rank-fare">¥${revenue.toLocaleString()}</div>
+          <span style="color:var(--muted);">›</span>
+        </div>`;
+      }).join(''));
+  content.querySelectorAll('.period-day-row').forEach((el,i) => {
+    const open = () => {
+      showDayHistory(dates[i]);
+      prependStatisticsBackButton('日別一覧に戻る', () => showPeriodHistory(kind, key));
+    };
+    el.addEventListener('click', open);
+    el.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); open(); } });
+  });
+  document.getElementById('hourLocationModal').classList.add('open');
 }
 
 // ==================== エリア（現在時刻のおすすめ） ====================
@@ -6017,7 +6080,7 @@ function renderStats() {
     const vEx = sumDayTotalExTax([...r.dates]);
     const avgEx = floorDivInt(vEx, r.count * 10) * 10;
     const isCurrent = key === currentKey;
-    // どのタブでもタップするとその日・週・月の記録を一覧できる（見た目は変えない）
+    // 日別は乗車明細、週・月は乗務日ごとの集計を表示する
     const onTap = currentStatTab === 'day'
       ? `showDayHistory('${key}')`
       : `showPeriodHistory('${currentStatTab}','${key}')`;
