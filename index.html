@@ -1479,7 +1479,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-29c';
+const APP_VERSION = '2026-12-29d';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -6165,6 +6165,115 @@ function showToast(msg) {
   toastTimer = setTimeout(() => { t.style.opacity = '0'; t.style.transform = 'translateX(-50%) translateY(20px)'; }, 2200);
 }
 
+// 2026/6/30に分かれて保存された記録を、本人の指定どおり6/29の乗務に統合する。
+// 端末内のデータだけを変更し、対象2日分の元データを退避してから保存する。
+function mergeJune30IntoJune29() {
+  const from = '2026-06-30', to = '2026-06-29';
+  const keys = [TRIPS_KEY, WAITS_KEY, BREAKS_KEY, FUEL_STOPS_KEY, DAY_END_KEY, DAY_SALES_OVERRIDE_KEY];
+  const backupKey = 'taxi_merge_20260630_backup_v1';
+  const original = {};
+  const changed = {};
+  const snapshots = {};
+  const own = (obj, key) => Object.prototype.hasOwnProperty.call(obj, key);
+  const written = [];
+  try {
+    for (const key of keys) original[key] = localStorage.getItem(key);
+    const readArray = key => {
+      const value = JSON.parse(original[key] || '[]');
+      if (!Array.isArray(value)) throw Error('Invalid records');
+      return value;
+    };
+    const readMap = key => {
+      const value = JSON.parse(original[key] || '{}');
+      if (!value || typeof value !== 'object' || Array.isArray(value)) throw Error('Invalid date map');
+      return value;
+    };
+    const trips = readArray(TRIPS_KEY);
+    const waits = readArray(WAITS_KEY);
+    const breaks = readMap(BREAKS_KEY), fuels = readMap(FUEL_STOPS_KEY);
+    const ends = readMap(DAY_END_KEY), overrides = readMap(DAY_SALES_OVERRIDE_KEY);
+    const maps = [[BREAKS_KEY, breaks], [FUEL_STOPS_KEY, fuels], [DAY_END_KEY, ends], [DAY_SALES_OVERRIDE_KEY, overrides]];
+    const movedTrips = trips.filter(t => t.date === from);
+    const movedWaits = waits.filter(t => t.date === from);
+    if (!movedTrips.length && !movedWaits.length && !maps.some(([,m]) => own(m, from))) return 0;
+    snapshots[TRIPS_KEY] = trips.filter(t => t.date === from || t.date === to);
+    snapshots[WAITS_KEY] = waits.filter(t => t.date === from || t.date === to);
+    for (const [key, map] of maps) snapshots[key] = Object.fromEntries([to, from].filter(d => own(map,d)).map(d => [d, map[d]]));
+    if (movedTrips.length) changed[TRIPS_KEY] = JSON.stringify(trips.map(t => t.date === from ? {...t, date:to} : t));
+    if (movedWaits.length) changed[WAITS_KEY] = JSON.stringify(waits.map(t => t.date === from ? {...t, date:to} : t));
+    for (const [key, map] of [[BREAKS_KEY, breaks], [FUEL_STOPS_KEY, fuels]]) {
+      if (!own(map, from)) continue;
+      const source = map[from] || [], target = map[to] || [];
+      if (!Array.isArray(source) || !Array.isArray(target)) throw Error('Invalid time ranges');
+      map[to] = [...target, ...source];
+      delete map[from];
+      changed[key] = JSON.stringify(map);
+    }
+    // 終了時刻は移動元の日付ではなく、6/29シフト内の時計時刻に合わせる。
+    // 旧終了時刻より後の乗降記録があれば、少なくとも最後の降車時刻までは反映する。
+    const start = new Date(to + 'T07:30:00');
+    const endOfShift = value => {
+      if (!value) return null;
+      const d = new Date(value);
+      if (!Number.isFinite(d.getTime())) throw Error('Invalid end time');
+      const out = new Date(to + 'T00:00:00');
+      out.setHours(d.getHours(), d.getMinutes(), d.getSeconds(), d.getMilliseconds());
+      if (out < start) out.setDate(out.getDate() + 1);
+      return out;
+    };
+    if (own(ends, from) || own(ends, to)) {
+      const candidates = [endOfShift(ends[to]), endOfShift(ends[from])].filter(Boolean);
+      if (candidates.length) {
+        const mergedTrips = [...trips.filter(t => t.date === to), ...movedTrips].filter(t => t.pickupTime && t.dropoffTime).sort((a,b) => tripSortKey(a)-tripSortKey(b));
+        let cursor = new Date(start);
+        const atClock = time => {
+          const d = new Date(to + 'T' + time + ':00');
+          if (!Number.isFinite(d.getTime())) throw Error('Invalid ride time');
+          if (d < start) d.setDate(d.getDate()+1);
+          return d;
+        };
+        mergedTrips.forEach(t => {
+          const p = atClock(t.pickupTime);
+          const d = atClock(t.dropoffTime);
+          if (d < p) d.setDate(d.getDate()+1);
+          if (d > cursor) cursor = d;
+        });
+        const finalEnd = new Date(Math.max(...candidates.map(d => d.getTime()), cursor.getTime()));
+        ends[to] = finalEnd.toISOString();
+      }
+      delete ends[from];
+      if (JSON.stringify(ends) !== original[DAY_END_KEY]) changed[DAY_END_KEY] = JSON.stringify(ends);
+    }
+    // 営収の手動修正があった日は、統合前のそれぞれの税抜営収を合算して保持する。
+    if (movedTrips.length || own(overrides, from)) {
+      const a = overrides[to], b = overrides[from];
+      const hasA = a !== undefined && a !== null, hasB = b !== undefined && b !== null;
+      if (hasA || hasB) {
+        const auto = date => exTax(trips.filter(t => t.date === date).reduce((s,t) => s + getTripFare(t),0));
+        const total = (hasA ? Number(a) : auto(to)) + (hasB ? Number(b) : auto(from));
+        if (!Number.isFinite(total)) throw Error('Invalid sales override');
+        overrides[to] = total;
+      }
+      delete overrides[from];
+      if (JSON.stringify(overrides) !== (original[DAY_SALES_OVERRIDE_KEY] || '{}')) changed[DAY_SALES_OVERRIDE_KEY] = JSON.stringify(overrides);
+    }
+    if (!Object.keys(changed).length) return 0;
+    // 退避ができなければ何も変更しない。途中の保存エラーでは元データに戻す。
+    if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey, JSON.stringify({from,to,records:snapshots}));
+    for (const [key, value] of Object.entries(changed)) {
+      localStorage.setItem(key,value);
+      written.push(key);
+    }
+    return movedTrips.length || 1;
+  } catch(e) {
+    for (const key of written.reverse()) {
+      try { if (original[key] === null) localStorage.removeItem(key); else localStorage.setItem(key,original[key]); } catch(rollbackError) {}
+    }
+    console.error('6/29への記録統合に失敗しました', e);
+    return -1;
+  }
+}
+
 // ==================== INIT ====================
 function updateHeader() {
   const date = resolveDefaultViewDate();
@@ -6313,7 +6422,15 @@ function alignHourlyWithNashi() {
   });
 }
 
+const juneMergeResult = mergeJune30IntoJune29();
+if (juneMergeResult > 0) {
+  if (summaryCurrentDate === '2026-06-30') summaryCurrentDate = '2026-06-29';
+  if (histCurrentDate === '2026-06-30') histCurrentDate = '2026-06-29';
+  if (schedCurrentDate === '2026-06-30') schedCurrentDate = '2026-06-29';
+}
 updateTodaySummary();
+if (juneMergeResult > 0) showToast('6月30日の記録を6月29日に統合しました ✓');
+else if (juneMergeResult < 0) showToast('6月の記録を統合できませんでした。元の記録は保持しています。');
 updateFareDisplay();
 renderSchedTabs(); // 起動時、どのページを開いていても休憩中なら全画面表示が出るようにする
 setInterval(() => {
