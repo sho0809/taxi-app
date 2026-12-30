@@ -1481,7 +1481,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30s';
+const APP_VERSION = '2026-12-31a';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -3239,8 +3239,9 @@ function saveTrip() {
 // ==================== TODAY SUMMARY ====================
 function todayStr() {
   const d = new Date();
-  // シフト日計算: 深夜0:00〜4:59は前日のシフトとして扱う
-  if (d.getHours() < 5) {
+  // シフト日計算: 深夜0:00〜7:29は前日のシフトとして扱う（12/30早出のみ6時）。
+  const isEarlyStart = d.getFullYear() === 2026 && d.getMonth() === 11 && d.getDate() === 30;
+  if (d.getHours() * 60 + d.getMinutes() < (isEarlyStart ? 360 : 450)) {
     d.setDate(d.getDate() - 1);
   }
   return `${d.getFullYear()}-${pad(d.getMonth()+1)}-${pad(d.getDate())}`;
@@ -3901,13 +3902,14 @@ function clearHistoryFilter() {
   renderHistory();
 }
 
-// 深夜シフト対応ソート：0〜5時台は24時以降として扱う
+// 深夜シフト対応ソート：勤務開始より前の時刻は翌日として扱う
 function tripSortKey(t) {
   const time = t.pickupTime || '';
   if (!time) return 0;
   const [h, m] = time.split(':').map(Number);
   const mins = h * 60 + m;
-  return mins < 360 ? mins + 1440 : mins; // 0〜5:59 → 1440〜1799分
+  const [sh, sm] = shiftStartHM(t.date).split(':').map(Number);
+  return mins < sh * 60 + sm ? mins + 1440 : mins;
 }
 
 function fmtDate(str) {
@@ -5396,12 +5398,12 @@ function renderSchedule() {
 }
 
 // ==================== タイムライン グラフ（縦棒・複数日表示） ====================
-// 営収額比較も7:30〜翌5:00の固定時計軸。早出分は最初の累計に含める。
+// 営収額比較は7:30〜翌7:30の固定時計軸。早出分は最初の累計に含める。
 let graphAxisStartMin = 450;
-let GRAPH_DAY_SPAN_MIN = 1290;
+let GRAPH_DAY_SPAN_MIN = 1440;
 function prepareGraphTimeAxis() {
   graphAxisStartMin = 450;
-  GRAPH_DAY_SPAN_MIN = 1440 + 5 * 60 - graphAxisStartMin;
+  GRAPH_DAY_SPAN_MIN = 1440;
 }
 const GRAPH_TYPE_COLORS = { '配車': '#ff6b00', 'GO': '#1a73e8', '流し': '#00a152' };
 const GRAPH_OTHER_COLORS = { break: '#f5a623', fuel: '#00acc1', vacant: '#ddd' };
@@ -5424,9 +5426,9 @@ function closeScheduleGraphModal() {
 }
 
 function renderScheduleGraph() {
-  // 稼働状況は従来通り7:30〜翌5:00の固定時計軸。比較グラフの早出対応とは分離する。
+  // 稼働状況は7:30〜翌7:30の固定時計軸。早出分は表示しない。
   const workAxisStartMin = 450;
-  const workAxisSpanMin = 1290;
+  const workAxisSpanMin = 1440;
   // 記録がある日を古い順に並べて、それぞれを縦棒グラフの1列にする
   // （当日はまだ1件も記録がなければ列を表示しない）
   const dates = [...new Set(getTrips().map(t => t.date))].sort();
@@ -5434,7 +5436,7 @@ function renderScheduleGraph() {
   // 左側の時計時刻目盛りを共通軸に合わせる。
   const axisHours = [];
   for (let h = Math.ceil(workAxisStartMin / 60); h <= 23; h++) axisHours.push(h);
-  for (let h = 0; h <= 4; h++) axisHours.push(h);
+  for (let h = 0; h <= 7; h++) axisHours.push(h);
   const axisTicks = axisHours.map(h => {
     let minFromStart = h * 60 - workAxisStartMin;
     if (minFromStart < 0) minFromStart += 24 * 60;
@@ -5522,7 +5524,7 @@ function switchGraphTab(tab) {
 }
 
 // ==================== 営収額比較グラフ（今日の累計 vs 過去の平均） ====================
-// 比較グラフの共通時計軸の開始から翌5時までの経過分。
+// 比較グラフの共通時計軸の開始から翌7:30までの経過分。
 function minutesFromShiftStart(hm, date = todayStr()) {
   const [h, m] = hm.split(':').map(Number);
   const [sh, sm] = shiftStartHM(date).split(':').map(Number);
@@ -5531,7 +5533,7 @@ function minutesFromShiftStart(hm, date = todayStr()) {
   // 早出時間は負の分数のまま保持し、7:30時点の累計へ反映する。
   return clockMin - graphAxisStartMin;
 }
-// 現在がシフト開始前（5:00〜7:30）のときは「まだ始まっていない」として0分扱いにする
+// 朝7:30までは前日の勤務として経過分を計算する。
 function nowMinutesIntoShift() {
   const raw = minutesFromShiftStart(nowHM());
   return raw > GRAPH_DAY_SPAN_MIN ? 0 : Math.max(0, raw);
@@ -5770,7 +5772,7 @@ function renderSalesCompareGraph() {
       const avgTotal = avg.samples[avg.samples.length - 1].val;
       projected = today.nowVal + Math.max(0, avgTotal - avgAtNow);
     } else {
-      projected = today.nowVal / today.nowMin * GRAPH_DAY_SPAN_MIN;
+      projected = today.nowVal / today.nowMin * Math.max(1290, today.nowMin);
     }
     projectedHTML = `<div style="font-size:13px;color:rgba(255,255,255,0.75);margin-top:8px;">このペースなら業務終了時は予想<span style="font-weight:800;color:white;"> ¥${Math.round(projected).toLocaleString()}</span></div>`;
   }
@@ -5805,7 +5807,7 @@ function renderSalesCompareGraph() {
   ).join('');
 
   // 横軸目盛り（3時間おき）と縦軸目盛り（¥10,000〜¥60,000の固定刻み）
-  const axisHours = [8, 11, 14, 17, 20, 23, 2];
+  const axisHours = [8, 11, 14, 17, 20, 23, 2, 5];
   const xTicksHTML = axisHours.map(h => {
     let min = h * 60 - graphAxisStartMin; if (min < 0) min += 24 * 60;
     return `<text x="${x(min).toFixed(1)}" y="${H - 8}" font-size="11" font-weight="600" fill="var(--muted)" text-anchor="middle">${pad(h)}時</text>`;
@@ -6573,6 +6575,65 @@ function alignHourlyWithNashi() {
   });
 }
 
+// 12/31の朝5:00〜7:29に誤って新しい日付で登録された乗車のみ、12/30の勤務に移す。
+function restoreDec30OvernightTrips() {
+  const from = '2026-12-31', to = '2026-12-30';
+  const backupKey = 'taxi_merge_20261231_early_backup_v1';
+  const oldTrips = localStorage.getItem(TRIPS_KEY);
+  const oldOverrides = localStorage.getItem(DAY_SALES_OVERRIDE_KEY);
+  const written = [];
+  try {
+    const trips = JSON.parse(oldTrips || '[]');
+    if (!Array.isArray(trips)) throw Error('Invalid trips');
+    const start = Date.parse('2026-12-31T05:00:00+09:00');
+    const end = Date.parse('2026-12-31T07:30:00+09:00');
+    const early = t => {
+      if (t.date !== from) return false;
+      const hm = /^([01][0-9]|2[0-3]):([0-5][0-9])$/.exec(t.dropoffTime || '');
+      if (!hm || Number(hm[1])*60 + Number(hm[2]) >= 450) return false;
+      const id = Number(t.id);
+      const created = t.createdAt ? Date.parse(t.createdAt) : (id >= 1000000000000 ? id : NaN);
+      return Number.isFinite(created) ? created >= start && created < end : Number(hm[1])*60 + Number(hm[2]) >= 300;
+    };
+    const moved = trips.filter(early);
+    if (!moved.length) return 0;
+    const overrides = JSON.parse(oldOverrides || '{}');
+    if (!overrides || typeof overrides !== 'object' || Array.isArray(overrides)) throw Error('Invalid overrides');
+    const rest = trips.filter(t => t.date === from && !early(t));
+    const target = trips.filter(t => t.date === to);
+    const merged = trips.map(t => early(t) ? {...t, date:to} : t);
+    const auto = records => exTax(records.reduce((s,t)=>s+getTripFare(t),0));
+    const a = overrides[to], b = overrides[from];
+    let overrideChanged = false;
+    // 手動修正が存在するときは元の調整差を保持し、新たな乗車分も合算する。
+    if (a != null || (b != null && !rest.length)) {
+      const adjustment = (a != null ? Number(a)-auto(target) : 0) + (b != null && !rest.length ? Number(b)-auto(moved) : 0);
+      if (!Number.isFinite(adjustment)) throw Error('Invalid sales override');
+      overrides[to] = auto([...target,...moved]) + adjustment;
+      overrideChanged = true;
+      if (!rest.length && b != null) delete overrides[from];
+    }
+    // 同じ移行を繰り返しても、既存の退避内容を残す。
+    const backup = {from,to,trips:moved,target,overrides:JSON.parse(oldOverrides || '{}')};
+    if (!localStorage.getItem(backupKey)) localStorage.setItem(backupKey,JSON.stringify(backup));
+    localStorage.setItem(TRIPS_KEY,JSON.stringify(merged));
+    written.push([TRIPS_KEY,oldTrips]);
+    if (overrideChanged) { localStorage.setItem(DAY_SALES_OVERRIDE_KEY,JSON.stringify(overrides)); written.push([DAY_SALES_OVERRIDE_KEY,oldOverrides]); }
+    return moved.length;
+  } catch(e) {
+    for (const [key,val] of written.reverse()) {
+      try { if (val === null) localStorage.removeItem(key); else localStorage.setItem(key,val); } catch(_) {}
+    }
+    console.error('12/30への記録移行に失敗しました',e);
+    return -1;
+  }
+}
+const decMergeResult = restoreDec30OvernightTrips();
+if (decMergeResult > 0) {
+  if (summaryCurrentDate === '2026-12-31') summaryCurrentDate = '2026-12-30';
+  if (histCurrentDate === '2026-12-31') histCurrentDate = '2026-12-30';
+  if (schedCurrentDate === '2026-12-31') schedCurrentDate = '2026-12-30';
+}
 const juneMergeResult = mergeJune30IntoJune29();
 if (juneMergeResult > 0) {
   if (summaryCurrentDate === '2026-06-30') summaryCurrentDate = '2026-06-29';
@@ -6580,6 +6641,8 @@ if (juneMergeResult > 0) {
   if (schedCurrentDate === '2026-06-30') schedCurrentDate = '2026-06-29';
 }
 updateTodaySummary();
+if (decMergeResult > 0) showToast('12月31日早朝の記録を12月30日に移しました ✓');
+else if (decMergeResult < 0) showToast('12月の記録を移せませんでした。元の記録は保持しています。');
 if (juneMergeResult > 0) showToast('6月30日の記録を6月29日に統合しました ✓');
 else if (juneMergeResult < 0) showToast('6月の記録を統合できませんでした。元の記録は保持しています。');
 updateFareDisplay();
