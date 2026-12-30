@@ -1456,7 +1456,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30e';
+const APP_VERSION = '2026-12-30f';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -5643,15 +5643,18 @@ function renderSalesCompareGraph() {
     const positive = diffPct >= 0;
     diffHTML = `<div style="font-size:15px;font-weight:800;color:${positive ? '#4ee087' : '#ff8a7d'};margin-top:2px;">平均 ¥${Math.round(avgAtNow).toLocaleString()} 比 ${positive ? '+' : ''}${diffPct}%</div>`;
   }
-  // 選んだ個別日それぞれとも、同じ時刻までの税抜営収額を増減率で表示する。
+  // 選んだ個別日それぞれとも、同じ時刻までの税抜営収額の差額と増減率を表示する。
   // 日付ラベルは線の色そのものだと濃い色の時に見出しの青地に埋もれるため、
   // 色は小さな丸印だけに留め、文字自体は白系で統一する
   const dateDiffHTML = dateCurves.map(dc => {
     const swatch = `<span style="display:inline-block;width:8px;height:8px;border-radius:50%;background:${dc.color};margin-right:4px;vertical-align:middle;"></span>`;
     const dateAtNow = interpAt(dc.samples, today.nowMin);
+    const diffYen = Math.round(today.nowVal) - Math.round(dateAtNow);
+    const sign = diffYen > 0 ? '+' : diffYen < 0 ? '−' : '±';
     const diffPct = dateAtNow > 0 ? Math.round((today.nowVal - dateAtNow) / dateAtNow * 100) : null;
-    const color = diffPct === null || diffPct === 0 ? 'white' : diffPct > 0 ? '#4ee087' : '#ff8a7d';
-    const comparison = diffPct === null ? '比 —（比較元 ¥0）' : `比 ${diffPct >= 0 ? '+' : ''}${diffPct}%`;
+    const color = diffYen > 0 ? '#4ee087' : diffYen < 0 ? '#ff8a7d' : 'white';
+    const pct = diffPct === null ? '—' : `${diffPct >= 0 ? '+' : ''}${diffPct}%`;
+    const comparison = `比 ${sign}${Math.abs(diffYen).toLocaleString('ja-JP')}円（${pct}）`;
     return `<div style="font-size:13px;font-weight:700;margin-top:2px;">${swatch}<span style="color:white;">${shiftDateLabel(dc.date)}</span> <span style="color:${color};">${comparison}</span></div>`;
   }).join('');
   const headlineLabel = today.isFallback
