@@ -715,7 +715,7 @@
  <div class="input-group" id="rideNoteGroup" style="flex:1;min-width:0;margin:0;">
    <label class="input-label" for="rideNotePreview">メモ</label>
    <input type="hidden" id="rideNote" value="">
-   <button type="button" class="input-field" id="rideNotePreview" onclick="openRideNoteEditor('rideNote')" style="height:37px;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;padding:7px 10px;" aria-label="メモを編集">入力</button>
+   <button type="button" class="input-field" id="rideNotePreview" onclick="openRideNoteEditor('rideNote')" style="height:37px;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;padding:7px 10px;" aria-label="メモを編集"></button>
  </div>
 </div>
 
@@ -1455,7 +1455,7 @@
  <div class="input-group" id="editRideNoteGroup" style="flex:1;min-width:0;margin:0;">
    <label class="input-label" for="editRideNotePreview">メモ</label>
    <input type="hidden" id="editRideNote" value="">
-   <button type="button" class="input-field" id="editRideNotePreview" onclick="openRideNoteEditor('editRideNote')" style="min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;" aria-label="メモを編集">入力</button>
+   <button type="button" class="input-field" id="editRideNotePreview" onclick="openRideNoteEditor('editRideNote')" style="min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;" aria-label="メモを編集"></button>
  </div>
 </div>
     <div class="btn-row">
@@ -1481,7 +1481,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30k';
+const APP_VERSION = '2026-12-30l';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -3111,7 +3111,7 @@ let rideNoteTarget = null;
 function setRideNote(id, value) {
   const field = document.getElementById(id);
   field.value = String(value || '');
-  document.getElementById(id + 'Preview').textContent = field.value.replace(/\s+/g, ' ').trim() || '入力';
+  document.getElementById(id + 'Preview').textContent = field.value.replace(/\s+/g, ' ').trim();
 }
 function openRideNoteEditor(id) {
   if (!['rideNote','editRideNote'].includes(id)) return;
