@@ -1456,7 +1456,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30i';
+const APP_VERSION = '2026-12-30j';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -4294,6 +4294,14 @@ function showDayHistory(date) {
   renderTripHistoryModal(`${fmtDate(date)}の記録`, trips, false);
 }
 
+// 青いヘッダーの種別件数をタップすると、表示中の乗務日・種別だけの記録を表示する。
+function showHeaderTypeHistory(date, type) {
+  if (!['GO','流し','配車'].includes(type)) return;
+  const trips = getTrips().filter(t => t.date === date && (t.tripType || '流し') === type)
+    .sort((a,b) => tripSortKey(a) - tripSortKey(b));
+  renderTripHistoryModal(`${fmtDate(date)}の${type}の記録`, trips, false);
+}
+
 // 週・月のランキングから、期間内の乗務日ごとの集計を表示する。
 function showPeriodHistory(kind, key) {
   const keyOf = t => kind === 'week' ? getWeekKeyOf(t.date) : getBillingPeriod(t.date).startStr;
@@ -6393,7 +6401,7 @@ function updateHeader() {
   const typeColors = { '配車': '#ff6b00', 'GO': '#1a73e8', '流し': '#00a152' };
   document.getElementById('headerTypeBadges').innerHTML = ['GO','流し','配車']
     .filter(tp => tp !== '配車' || types[tp] > 0)
-    .map(tp => `<span class="header-chip"${tp === '流し' ? ' id="headerChipNashi"' : tp === '配車' ? ' id="headerChipHaisha"' : ''}><span class="header-type-dot" style="background:${typeColors[tp]};"></span>${tp} ${types[tp] || 0}</span>`)
+    .map(tp => `<span class="header-chip" role="button" tabindex="0" aria-label="${tp}の乗車記録 ${types[tp] || 0}件" style="cursor:pointer;" onclick="showHeaderTypeHistory('${date}','${tp}')" onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();showHeaderTypeHistory('${date}','${tp}');}"${tp === '流し' ? ' id="headerChipNashi"' : tp === '配車' ? ' id="headerChipHaisha"' : ''}><span class="header-type-dot" style="background:${typeColors[tp]};"></span>${tp} ${types[tp] || 0}</span>`)
     .join('');
 
   // 時給バッジの左端を、下の行にある「流し」チップの左端に揃える
