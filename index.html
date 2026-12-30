@@ -1481,7 +1481,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30r';
+const APP_VERSION = '2026-12-30s';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -2879,20 +2879,26 @@ function removeLocSuggestion(inputId, suggestId, idx) {
   onLocInput(inputId, suggestId, locSuggesterCache[suggestId]);
 }
 
-// 詳細が完全一致し、過去の降車場所が一意に決まる場合だけ町名を引き継ぐ。
+// 詳細が完全一致する記録のうち、最後に登録した有効な町名を引き継ぐ。
 function applyDropoffLocationFromDetail(inputId) {
   const locId = inputId === 'dropoffDetail' ? 'dropoffLoc'
     : inputId === 'editDropoffDetail' ? 'editDropoffLoc' : null;
   if (!locId) return;
   const detail = document.getElementById(inputId).value.trim();
   if (!detail) return;
-  const locations = new Set();
-  getTrips().forEach(t => {
-    if (String(t.dropoffDetail || '').trim() !== detail) return;
-    const loc = String(t.dropoff || '').trim();
-    if (loc) locations.add(loc);
-  });
-  if (locations.size === 1) document.getElementById(locId).value = [...locations][0];
+  const matches = getTrips().filter(t =>
+    String(t.dropoffDetail || '').trim() === detail && String(t.dropoff || '').trim());
+  // 現行の記録IDは登録時のDate.now()。旧データで日時IDがない場合は運行日時を使う。
+  const recordedAt = t => {
+    const id = Number(t.id);
+    if (Number.isFinite(id) && id >= 1000000000000) return id;
+    const date = new Date(String(t.date || '') + 'T' + (t.dropoffTime || t.pickupTime || '00:00'));
+    if (!Number.isFinite(date.getTime())) return 0;
+    if (date < shiftStartDate(t.date)) date.setDate(date.getDate() + 1);
+    return date.getTime();
+  };
+  matches.sort((a,b) => recordedAt(b) - recordedAt(a));
+  if (matches.length) document.getElementById(locId).value = String(matches[0].dropoff).trim();
 }
 function selectLocSuggest(inputId, suggestId, idx) {
   // 長押しで削除したときは、続けて届くタップを選択として扱わない
