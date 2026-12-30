@@ -1456,7 +1456,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30f';
+const APP_VERSION = '2026-12-30g';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -5654,7 +5654,7 @@ function renderSalesCompareGraph() {
     const diffPct = dateAtNow > 0 ? Math.round((today.nowVal - dateAtNow) / dateAtNow * 100) : null;
     const color = diffYen > 0 ? '#4ee087' : diffYen < 0 ? '#ff8a7d' : 'white';
     const pct = diffPct === null ? '—' : `${diffPct >= 0 ? '+' : ''}${diffPct}%`;
-    const comparison = `比 ${sign}${Math.abs(diffYen).toLocaleString('ja-JP')}円（${pct}）`;
+    const comparison = `比 ${sign}${Math.abs(diffYen).toLocaleString('ja-JP')}円　${pct}`;
     return `<div style="font-size:13px;font-weight:700;margin-top:2px;">${swatch}<span style="color:white;">${shiftDateLabel(dc.date)}</span> <span style="color:${color};">${comparison}</span></div>`;
   }).join('');
   const headlineLabel = today.isFallback
