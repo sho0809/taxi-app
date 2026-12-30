@@ -1456,7 +1456,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30g';
+const APP_VERSION = '2026-12-30h';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -5331,19 +5331,21 @@ function closeScheduleGraphModal() {
 }
 
 function renderScheduleGraph() {
-  prepareGraphTimeAxis();
+  // 稼働状況は従来通り7:30〜翌5:00の固定時計軸。比較グラフの早出対応とは分離する。
+  const workAxisStartMin = 450;
+  const workAxisSpanMin = 1290;
   // 記録がある日を古い順に並べて、それぞれを縦棒グラフの1列にする
   // （当日はまだ1件も記録がなければ列を表示しない）
   const dates = [...new Set(getTrips().map(t => t.date))].sort();
 
   // 左側の時計時刻目盛りを共通軸に合わせる。
   const axisHours = [];
-  for (let h = Math.ceil(graphAxisStartMin / 60); h <= 23; h++) axisHours.push(h);
+  for (let h = Math.ceil(workAxisStartMin / 60); h <= 23; h++) axisHours.push(h);
   for (let h = 0; h <= 4; h++) axisHours.push(h);
   const axisTicks = axisHours.map(h => {
-    let minFromStart = h * 60 - graphAxisStartMin;
+    let minFromStart = h * 60 - workAxisStartMin;
     if (minFromStart < 0) minFromStart += 24 * 60;
-    return { h, topPct: minFromStart / GRAPH_DAY_SPAN_MIN * 100 };
+    return { h, topPct: minFromStart / workAxisSpanMin * 100 };
   });
   const gridHTML = axisTicks.map(tick =>
     `<div style="position:absolute;left:0;right:0;top:${tick.topPct}%;border-top:1px dashed var(--border);"></div>`
@@ -5361,11 +5363,14 @@ function renderScheduleGraph() {
     const result = computeScheduleSegments(date);
     const barsHTML = result ? result.segments.map(seg => {
       const [startH,startM] = shiftStartHM(date).split(':').map(Number);
-      const dayOffset = startH * 60 + startM - graphAxisStartMin;
+      const dayOffset = startH * 60 + startM - workAxisStartMin;
       const startMin = (seg.start - result.shiftStart) / 60000 + dayOffset;
-      const durMin = (seg.end - seg.start) / 60000;
-      const topPct = Math.max(0, startMin / GRAPH_DAY_SPAN_MIN * 100);
-      const heightPct = Math.max(0, durMin / GRAPH_DAY_SPAN_MIN * 100);
+      const endMin = startMin + (seg.end - seg.start) / 60000;
+      const clippedStart = Math.max(0, startMin);
+      const clippedEnd = Math.min(workAxisSpanMin, endMin);
+      if (clippedEnd <= clippedStart) return '';
+      const topPct = clippedStart / workAxisSpanMin * 100;
+      const heightPct = (clippedEnd - clippedStart) / workAxisSpanMin * 100;
       let color, label2;
       if (seg.type === 'occupied') {
         const type = seg.trip.tripType || '流し';
@@ -5375,7 +5380,7 @@ function renderScheduleGraph() {
       else if (seg.type === 'fuel') { color = GRAPH_OTHER_COLORS.fuel; label2 = '給油'; }
       else { color = GRAPH_OTHER_COLORS.vacant; label2 = '空車'; }
       const fmtHM = dt => `${pad(dt.getHours())}:${pad(dt.getMinutes())}`;
-      return `<div style="position:absolute;left:0;right:0;top:${topPct}%;height:${heightPct}%;background:${color};" title="${label2} ${fmtHM(seg.start)}〜${fmtHM(seg.end)}"></div>`;
+      return `<div style="position:absolute;left:0;right:0;top:${topPct}%;height:${heightPct}%;background:${color};" title="${label2} ${fmtHM(new Date(+seg.start+(clippedStart-startMin)*60000))}〜${fmtHM(new Date(+seg.end-(endMin-clippedEnd)*60000))}"></div>`;
     }).join('') : '';
 
     return `
