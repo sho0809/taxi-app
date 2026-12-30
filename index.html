@@ -1479,7 +1479,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30p';
+const APP_VERSION = '2026-12-30q';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -1979,7 +1979,11 @@ function applyGoPaxHistory(id) {
   const t = getTrips().find(x => x.id === id);
   if (!t) return;
   document.getElementById('goPaxName').value = t.paxName || '';
-  if (t.paxGender) selectGoGender(t.paxGender, true);
+  // 履歴の選択はボタンの再タップではないため、同じ性別でも解除しない。
+  if (t.paxGender) {
+    goGenderChosen = true;
+    selectGoGender(t.paxGender);
+  }
   // 「70代以上」は旧ボタン表記の記録。現行のボタン（70代）に合わせて読み替える
   if (t.paxAge) document.getElementById('goPaxAge').value = t.paxAge === '70代以上' ? '70代' : t.paxAge;
   syncGoAgeButtons();
