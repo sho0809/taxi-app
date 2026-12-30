@@ -1456,7 +1456,7 @@
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30h';
+const APP_VERSION = '2026-12-30i';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -5298,16 +5298,11 @@ function renderSchedule() {
 }
 
 // ==================== タイムライン グラフ（縦棒・複数日表示） ====================
-// 比較グラフは時計時刻を共通軸にし、早出日があるときだけ左端を6時まで広げる。
-// 通常日の勤務時間計算は個別の開始時刻を使用し、グラフの表示範囲には影響されない。
+// 営収額比較も7:30〜翌5:00の固定時計軸。早出分は最初の累計に含める。
 let graphAxisStartMin = 450;
 let GRAPH_DAY_SPAN_MIN = 1290;
 function prepareGraphTimeAxis() {
-  const dates = [todayStr(), ...new Set(getTrips().map(t => t.date))];
-  graphAxisStartMin = Math.min(...dates.map(date => {
-    const [h,m] = shiftStartHM(date).split(':').map(Number);
-    return h * 60 + m;
-  }));
+  graphAxisStartMin = 450;
   GRAPH_DAY_SPAN_MIN = 1440 + 5 * 60 - graphAxisStartMin;
 }
 const GRAPH_TYPE_COLORS = { '配車': '#ff6b00', 'GO': '#1a73e8', '流し': '#00a152' };
@@ -5430,16 +5425,18 @@ function switchGraphTab(tab) {
 
 // ==================== 営収額比較グラフ（今日の累計 vs 過去の平均） ====================
 // 比較グラフの共通時計軸の開始から翌5時までの経過分。
-function minutesFromShiftStart(hm) {
+function minutesFromShiftStart(hm, date = todayStr()) {
   const [h, m] = hm.split(':').map(Number);
-  let min = (h * 60 + m) - graphAxisStartMin;
-  if (min < 0) min += 24 * 60;
-  return min;
+  const [sh, sm] = shiftStartHM(date).split(':').map(Number);
+  let clockMin = h * 60 + m;
+  if (clockMin < sh * 60 + sm) clockMin += 24 * 60;
+  // 早出時間は負の分数のまま保持し、7:30時点の累計へ反映する。
+  return clockMin - graphAxisStartMin;
 }
 // 現在がシフト開始前（5:00〜7:30）のときは「まだ始まっていない」として0分扱いにする
 function nowMinutesIntoShift() {
   const raw = minutesFromShiftStart(nowHM());
-  return raw > GRAPH_DAY_SPAN_MIN ? 0 : raw;
+  return raw > GRAPH_DAY_SPAN_MIN ? 0 : Math.max(0, raw);
 }
 function shiftMinToHM(min) {
   const total = (graphAxisStartMin + Math.round(min)) % (24 * 60);
@@ -5454,9 +5451,9 @@ function buildDayCumulative(date) {
   // タイムラインの「この日の営収額」と必ず一致するようにする。
   const sorted = getTrips().filter(t => t.date === date && t.dropoffTime)
     .map(t => {
-      const dropoffMin = Math.min(minutesFromShiftStart(t.dropoffTime), GRAPH_DAY_SPAN_MIN);
+      const dropoffMin = Math.min(minutesFromShiftStart(t.dropoffTime, date), GRAPH_DAY_SPAN_MIN);
       // 乗車時刻が無い・降車より後になっている記録ミス等は、従来通りその場で切り替える
-      let pickupMin = t.pickupTime ? Math.min(minutesFromShiftStart(t.pickupTime), GRAPH_DAY_SPAN_MIN) : dropoffMin;
+      let pickupMin = t.pickupTime ? Math.min(minutesFromShiftStart(t.pickupTime, date), GRAPH_DAY_SPAN_MIN) : dropoffMin;
       if (pickupMin > dropoffMin) pickupMin = dropoffMin;
       return { pickupMin, dropoffMin, amt: getTripFare(t) };
     })
@@ -5491,8 +5488,8 @@ function buildCurveSamples(segments, maxMin) {
   for (let min = 0; min <= maxMin; min += SALES_GRAPH_STEP_MIN) minutesSet.add(min);
   minutesSet.add(maxMin);
   segments.forEach(seg => {
-    if (seg.pickupMin <= maxMin) minutesSet.add(seg.pickupMin);
-    if (seg.dropoffMin <= maxMin) minutesSet.add(seg.dropoffMin);
+    if (seg.pickupMin >= 0 && seg.pickupMin <= maxMin) minutesSet.add(seg.pickupMin);
+    if (seg.dropoffMin >= 0 && seg.dropoffMin <= maxMin) minutesSet.add(seg.dropoffMin);
   });
   return [...minutesSet].sort((a, b) => a - b).map(min => ({ min, val: cumAtMinute(segments, min) }));
 }
@@ -5710,7 +5707,7 @@ function renderSalesCompareGraph() {
   ).join('');
 
   // 横軸目盛り（3時間おき）と縦軸目盛り（¥10,000〜¥60,000の固定刻み）
-  const axisHours = graphAxisStartMin === 360 ? [6, 9, 12, 15, 18, 21, 0, 3] : [8, 11, 14, 17, 20, 23, 2];
+  const axisHours = [8, 11, 14, 17, 20, 23, 2];
   const xTicksHTML = axisHours.map(h => {
     let min = h * 60 - graphAxisStartMin; if (min < 0) min += 24 * 60;
     return `<text x="${x(min).toFixed(1)}" y="${H - 8}" font-size="11" font-weight="600" fill="var(--muted)" text-anchor="middle">${pad(h)}時</text>`;
