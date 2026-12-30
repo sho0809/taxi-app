@@ -703,8 +703,8 @@
         <div id="plainMemoHistory" style="display:none;margin-top:8px;"></div>
       </div>
 
-      <div class="input-group">
-        <label class="input-label"><span class="label-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><line x1="9" y1="9" x2="9" y2="9.01"/><line x1="9" y1="12" x2="9" y2="12.01"/><line x1="9" y1="15" x2="9" y2="15.01"/><line x1="9" y1="18" x2="9" y2="18.01"/></svg></span>降車場所詳細（店名・施設名など／空欄可）</label>
+      <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:12px;"><div class="input-group" style="flex:2;min-width:0;margin:0;">
+        <label class="input-label"><span class="label-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><line x1="9" y1="9" x2="9" y2="9.01"/><line x1="9" y1="12" x2="9" y2="12.01"/><line x1="9" y1="15" x2="9" y2="15.01"/><line x1="9" y1="18" x2="9" y2="18.01"/></svg></span>降車場所詳細</label>
         <input class="input-field" data-scroll-up="1" id="dropoffDetail" type="text" placeholder="" autocomplete="off"
                oninput="onLocInput('dropoffDetail','dropoffDetailSuggest',getDropoffDetailSuggestions)"
                onfocus="onLocInput('dropoffDetail','dropoffDetailSuggest',getDropoffDetailSuggestions);scrollLocFieldToTop('dropoffDetail')"
@@ -712,6 +712,12 @@
                onkeydown="if(event.key==='Enter'){event.preventDefault();hideLocSuggest('dropoffDetailSuggest');this.blur();}">
         <div id="dropoffDetailSuggest" class="loc-suggest"></div>
       </div>
+ <div class="input-group" id="rideNoteGroup" style="flex:1;min-width:0;margin:0;">
+   <label class="input-label" for="rideNotePreview">メモ</label>
+   <input type="hidden" id="rideNote" value="">
+   <button type="button" class="input-field" id="rideNotePreview" onclick="openRideNoteEditor('rideNote')" style="height:37px;min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;padding:7px 10px;" aria-label="メモを編集">入力</button>
+ </div>
+</div>
 
       <button class="btn btn-primary" onclick="saveTrip()" style="margin-top:4px;">
         <svg viewBox="0 0 24 24" fill="currentColor" width="18" height="18"><path d="M17 3H5c-1.11 0-2 .9-2 2v14c0 1.1.89 2 2 2h14c1.1 0 2-.9 2-2V7l-4-4zm-5 16c-1.66 0-3-1.34-3-3s1.34-3 3-3 3 1.34 3 3-1.34 3-3 3zm3-10H5V5h10v4z"/></svg>
@@ -1437,8 +1443,8 @@
       </div>
       <input type="hidden" id="editPlainPaxGender" value="">
     </div>
-    <div class="input-group">
-      <label class="input-label"><span class="label-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><line x1="9" y1="9" x2="9" y2="9.01"/><line x1="9" y1="12" x2="9" y2="12.01"/><line x1="9" y1="15" x2="9" y2="15.01"/><line x1="9" y1="18" x2="9" y2="18.01"/></svg></span>降車場所詳細（店名・施設名など／空欄可）</label>
+    <div style="display:flex;gap:8px;align-items:flex-start;margin-bottom:12px;"><div class="input-group" style="flex:2;min-width:0;margin:0;">
+      <label class="input-label"><span class="label-icon" aria-hidden="true"><svg viewBox="0 0 24 24"><path d="M3 21h18"/><path d="M5 21V7l8-4v18"/><path d="M19 21V11l-6-4"/><line x1="9" y1="9" x2="9" y2="9.01"/><line x1="9" y1="12" x2="9" y2="12.01"/><line x1="9" y1="15" x2="9" y2="15.01"/><line x1="9" y1="18" x2="9" y2="18.01"/></svg></span>降車場所詳細</label>
       <input class="input-field" data-scroll-up="1" id="editDropoffDetail" type="text" placeholder="" autocomplete="off"
              oninput="onLocInput('editDropoffDetail','editDropoffDetailSuggest',getDropoffDetailSuggestions)"
              onfocus="onLocInput('editDropoffDetail','editDropoffDetailSuggest',getDropoffDetailSuggestions);scrollLocFieldToTop('editDropoffDetail')"
@@ -1446,6 +1452,12 @@
              onkeydown="if(event.key==='Enter'){event.preventDefault();hideLocSuggest('editDropoffDetailSuggest');this.blur();}">
       <div id="editDropoffDetailSuggest" class="loc-suggest"></div>
     </div>
+ <div class="input-group" id="editRideNoteGroup" style="flex:1;min-width:0;margin:0;">
+   <label class="input-label" for="editRideNotePreview">メモ</label>
+   <input type="hidden" id="editRideNote" value="">
+   <button type="button" class="input-field" id="editRideNotePreview" onclick="openRideNoteEditor('editRideNote')" style="min-width:0;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;cursor:pointer;" aria-label="メモを編集">入力</button>
+ </div>
+</div>
     <div class="btn-row">
       <button class="btn btn-gray" onclick="closeTripEditModal()">キャンセル</button>
       <button class="btn btn-primary" onclick="saveTripEdit()">保存</button>
@@ -1453,10 +1465,23 @@
   </div>
 </div>
 
+<!-- 乗車ごとの自由メモ：入力は拡大モーダルで行い、氏名や降車場所詳細とは独立して保存する -->
+<div class="modal-overlay" id="rideNoteEditorModal" style="z-index:350;align-items:flex-start;" onclick="if(event.target===this) closeRideNoteEditor(false)">
+  <div class="modal" role="dialog" aria-modal="true" aria-labelledby="rideNoteEditorTitle" style="border-radius:0 0 20px 20px;transform:none;padding-top:calc(16px + env(safe-area-inset-top, 0px));max-height:85dvh;">
+    <div class="modal-title" id="rideNoteEditorTitle">メモ</div>
+    <textarea class="input-field" id="rideNoteEditorText" rows="6" placeholder="自由記入" style="width:100%;resize:vertical;min-height:120px;"></textarea>
+    <div class="btn-row" style="margin-top:12px;">
+      <button type="button" class="btn btn-gray" onclick="closeRideNoteEditor(false)">キャンセル</button>
+      <button type="button" class="btn btn-primary" onclick="closeRideNoteEditor(true)">完了</button>
+    </div>
+  </div>
+</div>
+
+
 <script>
 // アプリの版数。ファイルを更新するたびにこの値を変えると、
 // 各端末が起動時に新しい版を検出して自動的に読み込み直す（checkForAppUpdate参照）
-const APP_VERSION = '2026-12-30j';
+const APP_VERSION = '2026-12-30k';
 
 // ==================== DATA STORAGE ====================
 const TRIPS_KEY = 'taxi_trips';
@@ -1780,6 +1805,7 @@ function selectType(type) {
   // GOの場合のみ乗客情報メモを表示、それ以外は自由記入メモを表示
   document.getElementById('goMemoGroup').style.display = (type === 'GO') ? 'block' : 'none';
   document.getElementById('plainMemoGroup').style.display = (type === 'GO') ? 'none' : 'block';
+  document.getElementById('rideNoteGroup').style.display = type === 'GO' || document.getElementById('rideNote').value ? 'block' : 'none';
   // 種別を切り替えたら、GOメモ欄の巻き上げが残っていても元の位置に戻す
   resetFormScroll();
 }
@@ -1940,6 +1966,7 @@ function onGoPaxNameInput() {
         <span class="ph-date" style="display:inline-flex;gap:4px;"><span style="display:inline-block;width:52px;font-variant-numeric:tabular-nums;">${parseInt(mm)}/${parseInt(dd)}(${dow})</span><span style="display:inline-block;width:38px;font-variant-numeric:tabular-nums;">${t.pickupTime||''}</span><span style="font-variant-numeric:tabular-nums;">${duration ? `(${duration})` : ''}</span></span> ${t.paxName} ${t.paxGender||''}${t.paxAge||''}　<b>¥${fare.toLocaleString()}</b>${t.tip > 0 ? ` <span style="color:var(--muted);">+チップ¥${t.tip.toLocaleString()}</span>` : ''}
         <div class="ph-route">${formatTripRoute(t)}</div>
         <div class="ph-meta">${formatPaxHistoryMeta(t)}</div>
+        ${renderRideNote(t)}
       </div>
     `;
   }).join('');
@@ -1994,6 +2021,7 @@ function onPlainMemoInput() {
         <span class="ph-date" style="display:inline-flex;gap:4px;"><span style="display:inline-block;width:52px;font-variant-numeric:tabular-nums;">${parseInt(mm)}/${parseInt(dd)}(${dow})</span><span style="display:inline-block;width:38px;font-variant-numeric:tabular-nums;">${t.pickupTime||''}</span><span style="font-variant-numeric:tabular-nums;">${duration ? `(${duration})` : ''}</span></span> ${formatPaxLabel(t)}　<b>¥${fare.toLocaleString()}</b>${t.tip > 0 ? ` <span style="color:var(--muted);">+チップ¥${t.tip.toLocaleString()}</span>` : ''}
         <div class="ph-route">${formatTripRoute(t)}</div>
         <div class="ph-meta">${formatPaxHistoryMeta(t)}</div>
+        ${renderRideNote(t)}
       </div>
     `;
   }).join('');
@@ -3078,6 +3106,36 @@ function formatTripRoute(t) {
   return [t.pickup||'?', ...getTripViaPoints(t), dropoffLabel].join(' → ');
 }
 
+// 自由メモは運行記録・履歴修正画面で共通の拡大入力を使う。
+let rideNoteTarget = null;
+function setRideNote(id, value) {
+  const field = document.getElementById(id);
+  field.value = String(value || '');
+  document.getElementById(id + 'Preview').textContent = field.value.replace(/\s+/g, ' ').trim() || '入力';
+}
+function openRideNoteEditor(id) {
+  if (!['rideNote','editRideNote'].includes(id)) return;
+  rideNoteTarget = id;
+  const editor = document.getElementById('rideNoteEditorText');
+  editor.value = document.getElementById(id).value;
+  document.getElementById('rideNoteEditorModal').classList.add('open');
+  editor.focus();
+}
+function closeRideNoteEditor(save) {
+  const editor = document.getElementById('rideNoteEditorText');
+  if (save && rideNoteTarget) setRideNote(rideNoteTarget, editor.value.trim());
+  editor.blur();
+  document.getElementById('rideNoteEditorModal').classList.remove('open');
+  rideNoteTarget = null;
+  editor.value = '';
+}
+function renderRideNote(t) {
+  const note = String(t.rideNote || '').trim();
+  if (!note) return '';
+  const safe = note.replace(/[&<>"']/g, ch => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch]));
+  return `<div class="ph-meta" style="white-space:pre-wrap;overflow-wrap:anywhere;margin-top:4px;color:var(--muted);">メモ：${safe}</div>`;
+}
+
 function saveTrip() {
   const pickup = document.getElementById('pickupLoc').value.trim();
   const dropoff = document.getElementById('dropoffLoc').value.trim();
@@ -3125,6 +3183,7 @@ function saveTrip() {
     pickupTime, dropoffTime,
     payMethod, passengers, tripType, memo,
     paxName, paxGender, paxAge, dropoffDetail,
+    rideNote: document.getElementById('rideNote').value.trim(),
     paxMaleCount: paxMale, paxFemaleCount: paxFemale,
     createdAt: new Date().toISOString()
   });
@@ -3135,6 +3194,7 @@ function saveTrip() {
     const el = document.getElementById(id);
     if (el) el.value = '';
   });
+  setRideNote('rideNote', '');
   updateFareDisplay();
   document.getElementById('pickupTime').value = '';
   document.getElementById('dropoffTime').value = '';
@@ -3545,6 +3605,7 @@ function tripCard(t) {
         ${t.dropoffDetail ? `<span class="meta-chip">🏢 ${t.dropoffDetail}</span>` : ''}
         ${t.memo ? `<span class="meta-chip">📝 ${stripSama(t.memo)}</span>` : ''}
       </div>
+      ${renderRideNote(t)}
       <div class="trip-actions">
         <button class="btn-edit" onclick="openTripEditModal(${t.id})"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/><path d="M18.5 2.5a2.12 2.12 0 0 1 3 3L12 15l-4 1 1-4z"/></svg> 修正</button>
         <button class="btn-del" onclick="deleteTrip(${t.id})"><svg viewBox="0 0 24 24" width="12" height="12" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/><path d="M10 11v6"/><path d="M14 11v6"/><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"/></svg> 削除</button>
@@ -3588,6 +3649,7 @@ function selectEditType(type, isUserAction = true) {
   if (type === 'GO') selectEditPay('GO', isUserAction);
   document.getElementById('editGoMemoGroup').style.display = (type === 'GO') ? 'block' : 'none';
   document.getElementById('editPlainMemoGroup').style.display = (type === 'GO') ? 'none' : 'block';
+  document.getElementById('editRideNoteGroup').style.display = type === 'GO' || document.getElementById('editRideNote').value ? 'block' : 'none';
   if (prev !== type) carryOverEditPaxInfo(prev, type);
 }
 
@@ -3706,6 +3768,7 @@ function openTripEditModal(id) {
   document.getElementById('editGoPaxName').value = (trip.tripType === 'GO') ? (trip.paxName || trip.memo || '') : '';
   document.getElementById('editGoPaxAge').value = (trip.tripType === 'GO') ? (trip.paxAge || '') : '';
   document.getElementById('editDropoffDetail').value = trip.dropoffDetail || '';
+  setRideNote('editRideNote', trip.rideNote || '');
   document.getElementById('editPlainMemo').value = (trip.tripType !== 'GO') ? (trip.memo || '') : '';
   selectEditGoGender((trip.tripType === 'GO' && trip.paxGender) ? trip.paxGender : '');
   setEditPlainGender((trip.tripType !== 'GO' && trip.paxGender) ? trip.paxGender : '');
@@ -3787,6 +3850,7 @@ function saveTripEdit() {
     paxGender: tripType === 'GO' ? document.getElementById('editGoPaxGender').value : document.getElementById('editPlainPaxGender').value,
     paxAge: tripType === 'GO' ? document.getElementById('editGoPaxAge').value : '',
     dropoffDetail: document.getElementById('editDropoffDetail').value.trim(),
+    rideNote: document.getElementById('editRideNote').value.trim(),
     updatedAt: new Date().toISOString()
   };
   saveTrips(trips);
@@ -4281,6 +4345,7 @@ function renderTripHistoryModal(title, trips, showDate) {
               <span style="font-weight:700;color:var(--success);">¥${fare.toLocaleString()}</span>
             </div>
             <div style="font-size:12px;color:var(--muted);margin-top:2px;">${formatTripRoute(t)}</div>
+            ${renderRideNote(t)}
             ${name ? `<div style="font-size:12px;font-weight:700;color:var(--primary);margin-top:2px;">${name}</div>` : ''}
           </div>
         `;
@@ -5001,6 +5066,7 @@ function showCustomerHistory(tripId) {
             <span style="font-weight:700;color:var(--success);">¥${fare.toLocaleString()}</span>
           </div>
           <div style="font-size:12px;color:var(--muted);margin-top:2px;">${formatTripRoute(t)}</div>
+            ${renderRideNote(t)}
         </div>
       `;
     }).join('');
